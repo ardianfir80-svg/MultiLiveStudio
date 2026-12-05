@@ -58,9 +58,7 @@ public class MainActivity extends Activity {
         });
         addButton(root,"MATIKAN MUSIK",()->stopMusic());
 
-        addButton(root,"PERSIAPAN LIVE",()->{
-            status.setText("Fitur LIVE multi-platform dalam tahap pengembangan");
-        });
+        addButton(root,"PERSIAPAN LIVE",()->prepareLive());
 
         TextView note = new TextView(this);
         note.setText("Video dan musik memiliki kontrol terpisah.");
@@ -71,6 +69,41 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.addView(root);
         setContentView(scroll);
+    }
+
+
+    void prepareLive() {
+        final String[] platforms = {"YouTube", "TikTok", "Facebook"};
+        final boolean[] selected = {false, false, false};
+
+        new AlertDialog.Builder(this)
+            .setTitle("PERSIAPAN MULTI LIVE")
+            .setMultiChoiceItems(platforms, selected, (dialog, which, checked) -> {
+                selected[which] = checked;
+            })
+            .setNegativeButton("BATAL", (dialog, which) -> dialog.dismiss())
+            .setPositiveButton("LANJUTKAN", (dialog, which) -> {
+                StringBuilder chosen = new StringBuilder();
+                for (int i = 0; i < platforms.length; i++) {
+                    if (selected[i]) {
+                        if (chosen.length() > 0) chosen.append(", ");
+                        chosen.append(platforms[i]);
+                    }
+                }
+
+                if (chosen.length() == 0) {
+                    status.setText("Pilih minimal satu platform LIVE");
+                    return;
+                }
+
+                status.setText("Platform dipilih: " + chosen);
+                new AlertDialog.Builder(this)
+                    .setTitle("Platform LIVE dipilih")
+                    .setMessage("Pilihan: " + chosen + "\\n\\nPemutar video galeri sudah tersedia. Koneksi siaran langsung ke platform yang dipilih masih perlu integrasi resmi dan pengaturan server/stream key. Belum ada siaran yang dimulai.")
+                    .setPositiveButton("MENGERTI", (d, w) -> d.dismiss())
+                    .show();
+            })
+            .show();
     }
 
     Button addButton(LinearLayout root,String label,Runnable action) {
