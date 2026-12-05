@@ -25,12 +25,40 @@ jobs:
         with:
           gradle-version: '8.9'
 
-      - name: Build APK
-        run: gradle assembleDebug --stacktrace
+      - name: Prepare permanent signing key
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' && secrets.ANDROID_KEY_ALIAS != '' && secrets.ANDROID_KEY_PASSWORD != '' }}
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/multilivestudio-release.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/multilivestudio-release.jks" >> "$GITHUB_ENV"
+          echo "ANDROID_KEYSTORE_PASSWORD=$ANDROID_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_ALIAS=$ANDROID_KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "ANDROID_KEY_PASSWORD=$ANDROID_KEY_PASSWORD" >> "$GITHUB_ENV"
 
-      - name: Upload APK
+      - name: Build signed release APK
+        if: ${{ env.ANDROID_KEYSTORE_FILE != '' }}
+        run: gradle assembleRelease -PversionCode=${{ github.run_number }} --stacktrace
+
+      - name: Build debug APK (temporary until signing secrets are configured)
+        if: ${{ env.ANDROID_KEYSTORE_FILE == '' }}
+        run: gradle assembleDebug -PversionCode=${{ github.run_number }} --stacktrace
+
+      - name: Upload signed release APK
+        if: ${{ env.ANDROID_KEYSTORE_FILE != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: MultiLiveStudio-APK
+          name: MultiLiveStudio-RELEASE-v${{ github.run_number }}
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload debug APK
+        if: ${{ env.ANDROID_KEYSTORE_FILE == '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: MultiLiveStudio-DEBUG-TEST-ONLY-v${{ github.run_number }}
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
