@@ -40,8 +40,24 @@ public class MainActivity extends Activity {
         status.setGravity(17);
         root.addView(status);
 
+        FrameLayout videoFrame = new FrameLayout(this);
+        videoFrame.setBackgroundColor(0xFF000000);
+
         video = new VideoView(this);
-        root.addView(video,new LinearLayout.LayoutParams(-1,500));
+        FrameLayout.LayoutParams videoParams = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            Gravity.CENTER
+        );
+        videoFrame.addView(video, videoParams);
+
+        int previewHeight = (int)(240 * getResources().getDisplayMetrics().density);
+        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT,
+            previewHeight
+        );
+        previewParams.setMargins(0, 16, 0, 16);
+        root.addView(videoFrame, previewParams);
 
         addButton(root,"PILIH VIDEO DARI GALERI",()->pick(PICK_VIDEO,"video/*"));
         addButton(root,"PUTAR VIDEO",()->{
