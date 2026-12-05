@@ -2,6 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
+def appVersionCode = (project.findProperty("versionCode") ?: "1").toInteger()
+def appVersionName = "1.0." + appVersionCode
+
 android {
     namespace 'com.multilivestudio.app'
     compileSdk 35
@@ -10,7 +13,28 @@ android {
         applicationId 'com.multilivestudio.app'
         minSdk 23
         targetSdk 35
-        versionCode 1
-        versionName '1.0'
+        versionCode appVersionCode
+        versionName appVersionName
+    }
+
+    signingConfigs {
+        release {
+            def storeFilePath = System.getenv("ANDROID_KEYSTORE_FILE")
+            if (storeFilePath) {
+                storeFile file(storeFilePath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (System.getenv("ANDROID_KEYSTORE_FILE")) {
+                signingConfig signingConfigs.release
+            }
+        }
     }
 }
