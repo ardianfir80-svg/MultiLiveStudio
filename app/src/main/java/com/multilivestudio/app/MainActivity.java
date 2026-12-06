@@ -48,6 +48,8 @@ public class MainActivity extends ComponentActivity {
     private int pendingMediaType = 0;
     private ProcessCameraProvider cameraProvider;
     private boolean frontCamera = false;
+    private boolean unlockPromptShowing = false;
+    private boolean authenticatedThisForeground = false;
     private CheckBox youtube, tiktok, facebook;
     private boolean youtubeSelected, tiktokSelected, facebookSelected;
 
@@ -295,6 +297,7 @@ public class MainActivity extends ComponentActivity {
         }
         Intent intent = km.createConfirmDeviceCredentialIntent("Buka MULTI LIVE STUDIO", "Verifikasi identitas untuk melanjutkan");
         if (intent == null) return false;
+        unlockPromptShowing = true;
         startActivityForResult(intent, 404);
         return true;
     }
@@ -302,10 +305,29 @@ public class MainActivity extends ComponentActivity {
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == 404) {
-            if (resultCode == RESULT_OK) buildScreen();
-            else finish();
+            unlockPromptShowing = false;
+            if (resultCode == RESULT_OK) {
+                authenticatedThisForeground = true;
+                if (status == null) buildScreen();
+            } else finish();
         }
     }
+
+    @Override protected void onStop() {
+        super.onStop();
+        if (!unlockPromptShowing && getSharedPreferences("studio_settings", MODE_PRIVATE).getBoolean("app_lock_enabled", false)) {
+            authenticatedThisForeground = false;
+        }
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        if (getSharedPreferences("studio_settings", MODE_PRIVATE).getBoolean("app_lock_enabled", false)
+                && !authenticatedThisForeground && !unlockPromptShowing) {
+            if (!requestDeviceUnlockIfEnabled()) buildScreen();
+        }
+    }
+
     private void openIntegrationSettings() {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
