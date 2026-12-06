@@ -6,6 +6,7 @@ import android.media.*;
 import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 
 public class PlaybackService extends Service {
     private static final String CHANNEL = "mls_media_playback";
@@ -44,6 +45,7 @@ public class PlaybackService extends Service {
         stopPlayback();
         try {
             player = new MediaPlayer();
+            player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
             player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
