@@ -9,6 +9,16 @@ import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.media.MediaPlayer;
+import android.database.Cursor;
+import android.provider.MediaStore;
+import android.content.pm.PackageManager;
+import androidx.camera.core.CameraSelector;
+import androidx.camera.core.Preview;
+import androidx.camera.lifecycle.ProcessCameraProvider;
+import androidx.camera.view.PreviewView;
+import androidx.core.content.ContextCompat;
+import com.google.common.util.concurrent.ListenableFuture;
+import java.util.ArrayList;
 import android.view.*;
 import android.widget.*;
 import android.util.Base64;
@@ -19,16 +29,24 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 public class MainActivity extends Activity {
-    private static final int PICK_VIDEO = 101;
-    private static final int PICK_MUSIC = 102;
+    private static final int REQ_MEDIA = 301;
+    private static final int REQ_CAMERA = 302;
+    private static final int MEDIA_VIDEO = 1;
+    private static final int MEDIA_AUDIO = 2;
+    private static final int MEDIA_IMAGE = 3;
     private final int BG = Color.rgb(5, 13, 29);
     private final int PANEL = Color.rgb(13, 27, 51);
     private final int BLUE = Color.rgb(0, 184, 255);
     private final int WHITE = Color.WHITE;
     private VideoView video;
+    private ImageView imagePreview;
+    private PreviewView cameraPreview;
     private MediaPlayer music;
     private TextView status, previewPlaceholder;
     private Uri videoUri;
+    private int pendingMediaType = 0;
+    private ProcessCameraProvider cameraProvider;
+    private boolean frontCamera = false;
     private CheckBox youtube, tiktok, facebook;
     private boolean youtubeSelected, tiktokSelected, facebookSelected;
 
@@ -111,7 +129,14 @@ public class MainActivity extends Activity {
         video = new VideoView(this);
         video.setOnCompletionListener(mp -> video.start());
         preview.addView(video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        previewPlaceholder = text("VIDEO BELUM DIPILIH", 12, 0xFF9BB8D7, true);
+        imagePreview = new ImageView(this);
+        imagePreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        imagePreview.setVisibility(View.GONE);
+        preview.addView(imagePreview, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        cameraPreview = new PreviewView(this);
+        cameraPreview.setVisibility(View.GONE);
+        preview.addView(cameraPreview, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        previewPlaceholder = text("PILIH GAMBAR ATAU PEMUTAR", 12, 0xFF9BB8D7, true);
         previewPlaceholder.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams previewLabelLp = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
         preview.addView(previewPlaceholder, previewLabelLp);
@@ -120,11 +145,26 @@ public class MainActivity extends Activity {
         previewLp.topMargin = dp(10);
         root.addView(preview, previewLp);
 
-        Button chooseVideo = actionButton("＋  PILIH VIDEO", true);
-        chooseVideo.setOnClickListener(v -> pick(PICK_VIDEO, "video/*"));
-        LinearLayout.LayoutParams chooseLp = matchWrap();
-        chooseLp.topMargin = dp(10);
-        root.addView(chooseVideo, chooseLp);
+        LinearLayout playerChoices = new LinearLayout(this);
+        playerChoices.setOrientation(LinearLayout.VERTICAL);
+        playerChoices.setPadding(dp(12), dp(12), dp(12), dp(12));
+        playerChoices.setBackground(round(PANEL, 16, 0xFF1C4269, 1));
+        playerChoices.addView(text("PILIHAN PEMUTAR", 14, WHITE, true), matchWrap());
+        Button imageButton = smallButton("▧  BUKA GAMBAR");
+        imageButton.setOnClickListener(v -> browseMedia(MEDIA_IMAGE));
+        Button videoButton = smallButton("▶  PILIH VIDEO");
+        videoButton.setOnClickListener(v -> browseMedia(MEDIA_VIDEO));
+        Button audioButton = smallButton("♫  PILIH MUSIK");
+        audioButton.setOnClickListener(v -> browseMedia(MEDIA_AUDIO));
+        Button cameraButton = smallButton("◉  KAMERA PERANGKAT");
+        cameraButton.setOnClickListener(v -> startCameraMode());
+        LinearLayout.LayoutParams choiceLp = matchWrap(); choiceLp.topMargin = dp(7);
+        playerChoices.addView(imageButton, choiceLp);
+        choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(videoButton, choiceLp);
+        choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(audioButton, choiceLp);
+        choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(cameraButton, choiceLp);
+        LinearLayout.LayoutParams choicesLp = matchWrap(); choicesLp.topMargin = dp(10);
+        root.addView(playerChoices, choicesLp);
 
         LinearLayout playback = new LinearLayout(this);
         playback.setOrientation(LinearLayout.HORIZONTAL);
@@ -141,28 +181,17 @@ public class MainActivity extends Activity {
         playbackLp.topMargin = dp(7);
         root.addView(playback, playbackLp);
 
-        // Platform configuration
-        LinearLayout platformPanel = panel();
-        platformPanel.setPadding(dp(14), dp(14), dp(14), dp(14));
-        TextView platformTitle = text("PLATFORM SIARAN", 14, WHITE, true);
-        platformPanel.addView(platformTitle, matchWrap());
-        TextView platformHint = text("Atur tujuan siaran dan RTMP melalui Pengaturan.", 11, 0xFF91A9C8, false);
-        LinearLayout.LayoutParams platformHintLp = matchWrap();
-        platformHintLp.topMargin = dp(4);
-        platformPanel.addView(platformHint, platformHintLp);
-        Button platformButton = actionButton("⚙  ATUR PLATFORM", false);
-        platformButton.setOnClickListener(v -> openSettings());
-        LinearLayout.LayoutParams platformButtonLp = matchWrap();
-        platformButtonLp.topMargin = dp(10);
-        platformPanel.addView(platformButton, platformButtonLp);
-        Button prepare = actionButton("PERSIAPAN LIVE  →", true);
-        prepare.setOnClickListener(v -> prepareLive());
-        LinearLayout.LayoutParams prepareLp = matchWrap();
-        prepareLp.topMargin = dp(8);
-        platformPanel.addView(prepare, prepareLp);
-        LinearLayout.LayoutParams platformPanelLp = matchWrap();
-        platformPanelLp.topMargin = dp(20);
-        root.addView(platformPanel, platformPanelLp);
+        LinearLayout playback = new LinearLayout(this);
+        playback.setOrientation(LinearLayout.HORIZONTAL);
+        playback.setGravity(Gravity.CENTER);
+        Button playVideo = smallButton("▶  PUTAR VIDEO");
+        playVideo.setOnClickListener(v -> { if (videoUri != null) { showVideo(); video.start(); } else setStatus("Pilih video dari penyimpanan", false); });
+        Button pauseVideo = smallButton("Ⅱ  JEDA");
+        pauseVideo.setOnClickListener(v -> { video.pause(); if (music != null && music.isPlaying()) music.pause(); });
+        playback.addView(playVideo, weightParams());
+        playback.addView(pauseVideo, weightParams());
+        LinearLayout.LayoutParams playbackLp = matchWrap(); playbackLp.topMargin = dp(7);
+        root.addView(playback, playbackLp);
 
         // Separate music controls
         LinearLayout musicPanel = panel();
@@ -173,8 +202,8 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams musicHintLp = matchWrap();
         musicHintLp.topMargin = dp(3);
         musicPanel.addView(musicHint, musicHintLp);
-        Button chooseMusic = smallButton("♫  PILIH MUSIK");
-        chooseMusic.setOnClickListener(v -> pick(PICK_MUSIC, "audio/*"));
+        Button chooseMusic = smallButton("♫  PILIH MUSIK DARI PENYIMPANAN");
+        chooseMusic.setOnClickListener(v -> browseMedia(MEDIA_AUDIO));
         LinearLayout.LayoutParams chooseMusicLp = matchWrap();
         chooseMusicLp.topMargin = dp(9);
         musicPanel.addView(chooseMusic, chooseMusicLp);
@@ -211,7 +240,7 @@ public class MainActivity extends Activity {
         Button integrations = actionButton("🔗  INTEGRASI PLATFORM", true);
         integrations.setOnClickListener(v -> openIntegrationSettings());
         menu.addView(integrations, matchWrap());
-        TextView hint = text("Hubungkan dan atur platform siaran dari menu ini.", 11, 0xFF9BB8D7, false);
+        TextView hint = text("Pengaturan integrasi platform dan perangkat.", 11, 0xFF9BB8D7, false);
         LinearLayout.LayoutParams hintLp = matchWrap(); hintLp.topMargin = dp(8);
         menu.addView(hint, hintLp);
         new AlertDialog.Builder(this)
@@ -485,41 +514,104 @@ public class MainActivity extends Activity {
         return b;
     }
 
-    private void pick(int code, String type) {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        i.setType(type);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        startActivityForResult(i, code);
+    private void browseMedia(int type) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            String permission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" :
+                type == MEDIA_AUDIO ? "android.permission.READ_MEDIA_AUDIO" : "android.permission.READ_MEDIA_IMAGES";
+            if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
+                pendingMediaType = type; requestPermissions(new String[]{permission}, REQ_MEDIA); return;
+            }
+        } else if (Build.VERSION.SDK_INT >= 23 && checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") != PackageManager.PERMISSION_GRANTED) {
+            pendingMediaType = type; requestPermissions(new String[]{"android.permission.READ_EXTERNAL_STORAGE"}, REQ_MEDIA); return;
+        }
+        showMediaLibrary(type);
     }
 
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode != RESULT_OK || data == null) return;
-        Uri uri = data.getData();
-        if (uri == null) return;
-        if (requestCode == PICK_VIDEO) {
-            videoUri = uri;
-            previewPlaceholder.setVisibility(View.GONE);
-            video.setVideoURI(uri);
-            setStatus("Video berhasil dipilih", true);
-        } else if (requestCode == PICK_MUSIC) {
-            stopMusic();
-            music = new MediaPlayer();
+    private void showMediaLibrary(int type) {
+        Uri collection = type == MEDIA_VIDEO ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI :
+            type == MEDIA_AUDIO ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        String[] columns = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME};
+        Cursor cursor = null;
+        ArrayList<String> names = new ArrayList<>();
+        ArrayList<Uri> uris = new ArrayList<>();
+        try {
+            cursor = getContentResolver().query(collection, columns, null, null, MediaStore.MediaColumns.DATE_ADDED + " DESC");
+            if (cursor != null) while (cursor.moveToNext()) {
+                long id = cursor.getLong(0); String name = cursor.getString(1);
+                names.add(name == null ? "File media" : name);
+                uris.add(Uri.withAppendedPath(collection, String.valueOf(id)));
+            }
+        } catch (Exception e) { setStatus("Tidak dapat membaca penyimpanan perangkat", false); }
+        finally { if (cursor != null) cursor.close(); }
+        if (uris.isEmpty()) {
+            new AlertDialog.Builder(this).setTitle("PENYIMPANAN PERANGKAT")
+                .setMessage("Belum ada file yang ditemukan atau izin penyimpanan belum diberikan.")
+                .setPositiveButton("OK", null).show(); return;
+        }
+        String title = type == MEDIA_VIDEO ? "PILIH VIDEO" : type == MEDIA_AUDIO ? "PILIH MUSIK" : "PILIH GAMBAR";
+        new AlertDialog.Builder(this).setTitle(title)
+            .setItems(names.toArray(new String[0]), (dialog, which) -> openMedia(type, uris.get(which)))
+            .setNegativeButton("TUTUP", null).show();
+    }
+
+    private void openMedia(int type, Uri uri) {
+        cameraPreview.setVisibility(View.GONE);
+        if (type == MEDIA_VIDEO) {
+            videoUri = uri; imagePreview.setVisibility(View.GONE); video.setVisibility(View.VISIBLE);
+            previewPlaceholder.setVisibility(View.GONE); video.setVideoURI(uri);
+            video.setOnPreparedListener(mp -> { mp.setLooping(true); video.start(); });
+            setStatus("Video dipilih dari penyimpanan perangkat", true);
+        } else if (type == MEDIA_IMAGE) {
+            video.pause(); video.setVisibility(View.GONE); imagePreview.setVisibility(View.VISIBLE);
+            imagePreview.setImageURI(uri); previewPlaceholder.setVisibility(View.GONE);
+            setStatus("Gambar dibuka dari penyimpanan perangkat", true);
+        } else {
+            stopMusic(); music = new MediaPlayer();
             try {
                 music.setDataSource(this, uri);
-                music.setOnPreparedListener(mp -> {
-                    setStatus("Musik siap diputar", true);
-                    mp.start();
-                });
-                music.setOnErrorListener((mp, what, extra) -> {
-                    setStatus("Musik gagal diputar", false);
-                    return true;
-                });
+                music.setOnPreparedListener(mp -> { setStatus("Musik siap diputar", true); mp.start(); });
+                music.setOnErrorListener((mp, what, extra) -> { setStatus("Musik gagal diputar", false); return true; });
                 music.prepareAsync();
-            } catch (Exception e) {
-                setStatus("Gagal membuka musik", false);
-            }
+            } catch (Exception e) { setStatus("Gagal membuka musik", false); }
         }
+    }
+
+    private void showVideo() {
+        cameraPreview.setVisibility(View.GONE); imagePreview.setVisibility(View.GONE);
+        video.setVisibility(View.VISIBLE); previewPlaceholder.setVisibility(View.GONE);
+    }
+
+    private void startCameraMode() {
+        if (checkSelfPermission("android.permission.CAMERA") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.CAMERA"}, REQ_CAMERA); return;
+        }
+        video.pause(); video.setVisibility(View.GONE); imagePreview.setVisibility(View.GONE);
+        cameraPreview.setVisibility(View.VISIBLE); previewPlaceholder.setVisibility(View.GONE);
+        bindCamera();
+    }
+
+    private void bindCamera() {
+        ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(this);
+        future.addListener(() -> {
+            try {
+                cameraProvider = future.get();
+                Preview previewUseCase = new Preview.Builder().build();
+                previewUseCase.setSurfaceProvider(cameraPreview.getSurfaceProvider());
+                CameraSelector selector = new CameraSelector.Builder()
+                    .requireLensFacing(frontCamera ? CameraSelector.LENS_FACING_FRONT : CameraSelector.LENS_FACING_BACK).build();
+                cameraProvider.unbindAll(); cameraProvider.bindToLifecycle(this, selector, previewUseCase);
+                setStatus("Kamera perangkat aktif — pratinjau lokal", true);
+            } catch (Exception e) { setStatus("Kamera tidak dapat diaktifkan", false); }
+        }, ContextCompat.getMainExecutor(this));
+    }
+
+    @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
+        super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == REQ_MEDIA && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            int type = pendingMediaType; pendingMediaType = 0; showMediaLibrary(type);
+        } else if (requestCode == REQ_CAMERA && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
+            startCameraMode();
+        } else if (requestCode == REQ_MEDIA || requestCode == REQ_CAMERA) setStatus("Izin tidak diberikan", false);
     }
 
     private void playMusic() {
@@ -571,6 +663,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onDestroy() {
         if (music != null) { music.release(); music = null; }
+        if (cameraProvider != null) cameraProvider.unbindAll();
         super.onDestroy();
     }
 }
