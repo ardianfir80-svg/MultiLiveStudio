@@ -7,6 +7,7 @@ This plan must be run on physical Android devices before public release. Automat
 - [ ] Launch with all permissions denied; confirm the app remains usable and explains unavailable features.
 - [ ] Grant/revoke camera and microphone permissions.
 - [ ] Android 13+: allow and deny notification permission; verify music and broadcast controls behave safely.
+- [ ] Android 13 (API 33): verify image, video, and audio buttons request the matching READ_MEDIA_IMAGES, READ_MEDIA_VIDEO, and READ_MEDIA_AUDIO permissions.
 - [ ] Android 14+: test full and selected-photo/video access for the media library.
 - [ ] Android 6–12: test legacy shared storage access and media listing.
 
@@ -15,6 +16,10 @@ This plan must be run on physical Android devices before public release. Automat
 - [ ] Select several videos from the quick library; confirm each selection replaces the previous preview.
 - [ ] Test a large video, rotated video, unsupported codec, deleted media, and unavailable URI.
 - [ ] Confirm video looping, play, and pause behavior.
+- [ ] Set video volume to 0%, 30%, and 100%; confirm mute/unmute and persistence after app restart.
+- [ ] Set music volume to 0%, 30%, and 100%; confirm mute/unmute, live changes during playback, and persistence after app restart.
+- [ ] Confirm changing music volume does not change video volume, and vice versa.
+- [ ] Confirm local volume controls are not presented as RTMP broadcast audio mixing.
 - [ ] Play music, minimize app, lock screen, pause/resume/stop from notification.
 - [ ] Test incoming call/audio focus interruption and Bluetooth headset route changes.
 - [ ] Deny notification permission and confirm no crash or false success state.
