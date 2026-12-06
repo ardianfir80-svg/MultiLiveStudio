@@ -217,6 +217,9 @@ public class MainActivity extends ComponentActivity {
         choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(audioButton, choiceLp);
         choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(cameraButton, choiceLp);
         choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(switchCameraButton, choiceLp);
+        Button broadcastButton = smallButton("●  MULAI SIARAN RTMP MANUAL");
+        broadcastButton.setOnClickListener(v -> launchBroadcast());
+        choiceLp = matchWrap(); choiceLp.topMargin = dp(8); playerChoices.addView(broadcastButton, choiceLp);
         LinearLayout.LayoutParams choicesLp = matchWrap(); choicesLp.topMargin = dp(10);
         root.addView(playerChoices, choicesLp);
 
@@ -274,6 +277,45 @@ public class MainActivity extends ComponentActivity {
         root.addView(footer, footerLp);
         setContentView(scroll);
         refreshQuickVideoLibrary();
+    }
+
+    private void launchBroadcast() {
+        ArrayList<String> platforms = new ArrayList<>();
+        if (youtubeSelected) platforms.add("youtube");
+        if (tiktokSelected) platforms.add("tiktok");
+        if (facebookSelected) platforms.add("facebook");
+        if (platforms.isEmpty()) {
+            new AlertDialog.Builder(this)
+                .setMessage("Pilih platform dan simpan URL RTMP serta Stream Key melalui Pengaturan terlebih dahulu.")
+                .setPositiveButton("BUKA PENGATURAN", (d, w) -> openSettings())
+                .setNegativeButton("BATAL", null).show();
+            return;
+        }
+        if (platforms.size() == 1) {
+            startBroadcastForPlatform(platforms.get(0));
+            return;
+        }
+        String[] labels = new String[platforms.size()];
+        for (int i = 0; i < platforms.size(); i++) labels[i] = platforms.get(i).toUpperCase();
+        new AlertDialog.Builder(this).setTitle("PILIH TUJUAN SIARAN")
+            .setItems(labels, (d, which) -> startBroadcastForPlatform(platforms.get(which)))
+            .setNegativeButton("BATAL", null).show();
+    }
+
+    private void startBroadcastForPlatform(String platform) {
+        String server = readSecure(platform + "_server");
+        String key = readSecure(platform + "_key");
+        if (server.isEmpty() || key.isEmpty()) {
+            new AlertDialog.Builder(this)
+                .setMessage("URL RTMP atau Stream Key untuk " + platform.toUpperCase() + " belum diatur.")
+                .setPositiveButton("ATUR SEKARANG", (d, w) -> openRtmpConfigDialog(platform))
+                .setNegativeButton("BATAL", null).show();
+            return;
+        }
+        Intent intent = new Intent(this, BroadcastActivity.class);
+        intent.putExtra(BroadcastActivity.EXTRA_SERVER, server);
+        intent.putExtra(BroadcastActivity.EXTRA_KEY, key);
+        startActivity(intent);
     }
 
     private void openSettings() {
