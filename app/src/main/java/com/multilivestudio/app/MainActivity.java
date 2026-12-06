@@ -571,9 +571,18 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void browseMedia(int type) {
-        if (Build.VERSION.SDK_INT >= 33) {
-            String permission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" :
-                type == MEDIA_AUDIO ? "android.permission.READ_MEDIA_AUDIO" : "android.permission.READ_MEDIA_IMAGES";
+        if (Build.VERSION.SDK_INT >= 34 && (type == MEDIA_VIDEO || type == MEDIA_IMAGE)) {
+            String mediaPermission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
+            String selectedPermission = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED";
+            boolean hasFull = checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED;
+            boolean hasSelected = checkSelfPermission(selectedPermission) == PackageManager.PERMISSION_GRANTED;
+            if (!hasFull && !hasSelected) {
+                pendingMediaType = type;
+                requestPermissions(new String[]{mediaPermission, selectedPermission}, REQ_MEDIA);
+                return;
+            }
+        } else if (Build.VERSION.SDK_INT >= 33) {
+            String permission = "android.permission.READ_MEDIA_AUDIO";
             if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
                 pendingMediaType = type; requestPermissions(new String[]{permission}, REQ_MEDIA); return;
             }
