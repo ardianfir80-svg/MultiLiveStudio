@@ -47,6 +47,12 @@ Simpan keystore dan password dengan aman. Jangan commit file keystore atau passw
 
 APK terbaru tersedia pada halaman [GitHub Releases](https://github.com/ardianfir80-svg/MultiLiveStudio/releases). AAB Google Play tersedia sebagai artifact pada workflow build yang berhasil dan memiliki masa simpan terbatas.
 
+## Pengujian dan rilis
+
+- [Rencana pengujian perangkat](docs/QA_TEST_PLAN.md)
+- [Checklist kesiapan rilis](docs/RELEASE_READINESS.md)
+- [Worksheet Data safety Play Store](docs/PLAY_STORE_DATA_SAFETY_WORKSHEET.md)
+
 ## Kebijakan dan ketentuan
 
 - [Kebijakan Privasi (Bahasa Indonesia)](privacy-id.html)
