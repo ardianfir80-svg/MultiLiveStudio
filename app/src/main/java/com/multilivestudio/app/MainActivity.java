@@ -204,37 +204,55 @@ public class MainActivity extends ComponentActivity {
         quickLibraryLp.topMargin = dp(10);
         root.addView(quickLibrary, quickLibraryLp);
 
+        // Compact two-column studio menu with recognizable symbols
         LinearLayout playerChoices = new LinearLayout(this);
         playerChoices.setOrientation(LinearLayout.VERTICAL);
         playerChoices.setPadding(dp(12), dp(12), dp(12), dp(12));
         playerChoices.setBackground(round(PANEL, 16, 0xFF1C4269, 1));
-        playerChoices.addView(text("PILIHAN PEMUTAR", 14, WHITE, true), matchWrap());
-        Button imageButton = smallButton("▧  BUKA GAMBAR");
+        playerChoices.addView(text("MENU STUDIO", 13, WHITE, true), matchWrap());
+
+        GridLayout menuGrid = new GridLayout(this);
+        menuGrid.setColumnCount(2);
+        menuGrid.setUseDefaultMargins(false);
+
+        Button imageButton = smallButton("▧  GAMBAR");
         imageButton.setOnClickListener(v -> browseMedia(MEDIA_IMAGE));
-        Button videoButton = smallButton("▶  PILIH VIDEO");
+        Button videoButton = smallButton("▶  VIDEO");
         videoButton.setOnClickListener(v -> browseMedia(MEDIA_VIDEO));
-        Button audioButton = smallButton("♫  PILIH MUSIK");
+        Button audioButton = smallButton("♫  MUSIK");
         audioButton.setOnClickListener(v -> browseMedia(MEDIA_AUDIO));
-        Button cameraButton = smallButton("◉  KAMERA PERANGKAT");
+        Button cameraButton = smallButton("◉  KAMERA");
         cameraButton.setOnClickListener(v -> startCameraMode());
-        Button switchCameraButton = smallButton("↻  GANTI KAMERA DEPAN / BELAKANG");
+        Button switchCameraButton = smallButton("↻  GANTI KAMERA");
         switchCameraButton.setOnClickListener(v -> {
             frontCamera = !frontCamera;
             if (cameraPreview.getVisibility() == View.VISIBLE) bindCamera();
         });
-        LinearLayout.LayoutParams choiceLp = matchWrap(); choiceLp.topMargin = dp(7);
-        playerChoices.addView(imageButton, choiceLp);
-        choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(videoButton, choiceLp);
-        choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(audioButton, choiceLp);
-        choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(cameraButton, choiceLp);
-        choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(switchCameraButton, choiceLp);
-        Button broadcastButton = smallButton("●  LIVE KAMERA / RTMP MANUAL");
+        Button broadcastButton = smallButton("●  LIVE RTMP");
         broadcastButton.setOnClickListener(v -> launchBroadcast());
-        choiceLp = matchWrap(); choiceLp.topMargin = dp(8); playerChoices.addView(broadcastButton, choiceLp);
-        Button gameLiveButton = actionButton("🎮  MULAI LIVE GAME / APLIKASI", true);
+        Button gameLiveButton = smallButton("🎮  LIVE GAME");
         gameLiveButton.setOnClickListener(v -> launchScreenBroadcast());
-        choiceLp = matchWrap(); choiceLp.topMargin = dp(7); playerChoices.addView(gameLiveButton, choiceLp);
-        LinearLayout.LayoutParams choicesLp = matchWrap(); choicesLp.topMargin = dp(10);
+
+        Button[] menuButtons = {imageButton, videoButton, audioButton, cameraButton,
+            switchCameraButton, broadcastButton, gameLiveButton};
+        for (int i = 0; i < menuButtons.length; i++) {
+            Button item = menuButtons[i];
+            item.setTextSize(12);
+            item.setAllCaps(false);
+            item.setMinHeight(dp(54));
+            item.setPadding(dp(5), dp(5), dp(5), dp(5));
+            GridLayout.LayoutParams tileLp = new GridLayout.LayoutParams(
+                GridLayout.spec(i / 2), GridLayout.spec(i % 2, 1f));
+            tileLp.width = 0;
+            tileLp.height = dp(58);
+            tileLp.setMargins(dp(3), dp(4), dp(3), dp(4));
+            menuGrid.addView(item, tileLp);
+        }
+        LinearLayout.LayoutParams menuGridLp = matchWrap();
+        menuGridLp.topMargin = dp(5);
+        playerChoices.addView(menuGrid, menuGridLp);
+        LinearLayout.LayoutParams choicesLp = matchWrap();
+        choicesLp.topMargin = dp(10);
         root.addView(playerChoices, choicesLp);
 
         LinearLayout playback = new LinearLayout(this);
