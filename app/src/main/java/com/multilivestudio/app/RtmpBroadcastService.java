@@ -183,15 +183,21 @@ public class RtmpBroadcastService extends Service {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent stop = PendingIntent.getService(this, 72, stopIntent, flags);
+        Intent openIntent = new Intent(this, BroadcastActivity.class)
+            .putStringArrayListExtra(EXTRA_URLS, new ArrayList<>(urls))
+            .putStringArrayListExtra(EXTRA_LABELS, new ArrayList<>(labels))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        PendingIntent open = PendingIntent.getActivity(this, 71, openIntent, flags);
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
             ? new Notification.Builder(this, CHANNEL) : new Notification.Builder(this);
         return builder.setSmallIcon(android.R.drawable.ic_menu_camera)
             .setContentTitle("MULTI LIVE STUDIO")
             .setContentText(lastStatus)
+            .setContentIntent(open)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_pause, "Hentikan siaran", stop).build())
+            .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_stop, "Hentikan siaran", stop).build())
             .build();
     }
 
