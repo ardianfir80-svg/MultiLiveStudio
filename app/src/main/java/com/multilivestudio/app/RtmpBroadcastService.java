@@ -183,9 +183,8 @@ public class RtmpBroadcastService extends Service {
         int flags = PendingIntent.FLAG_UPDATE_CURRENT;
         if (Build.VERSION.SDK_INT >= 23) flags |= PendingIntent.FLAG_IMMUTABLE;
         PendingIntent stop = PendingIntent.getService(this, 72, stopIntent, flags);
-        Intent openIntent = new Intent(this, BroadcastActivity.class)
-            .putStringArrayListExtra(EXTRA_URLS, new ArrayList<>(urls))
-            .putStringArrayListExtra(EXTRA_LABELS, new ArrayList<>(labels))
+        // Never put RTMP URLs or Stream Keys in notification intents.
+        Intent openIntent = new Intent(this, MainActivity.class)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         PendingIntent open = PendingIntent.getActivity(this, 71, openIntent, flags);
         Notification.Builder builder = Build.VERSION.SDK_INT >= 26
