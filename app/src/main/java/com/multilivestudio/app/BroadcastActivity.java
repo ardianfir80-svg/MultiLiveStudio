@@ -2,10 +2,7 @@ package com.multilivestudio.app;
 
 import android.Manifest;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Bundle;
-import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -14,28 +11,38 @@ import androidx.activity.ComponentActivity;
 import androidx.core.content.ContextCompat;
 import com.pedro.common.ConnectChecker;
 import com.pedro.encoder.input.video.CameraHelper;
-import com.pedro.library.rtmp.RtmpCamera2;
+import com.pedro.library.multiple.MultiCamera2;
+import com.pedro.library.multiple.MultiType;
 import com.pedro.library.view.OpenGlView;
+import java.net.URI;
+import java.util.ArrayList;
 
-public class BroadcastActivity extends ComponentActivity implements ConnectChecker {
-    public static final String EXTRA_SERVER = "rtmp_server";
-    public static final String EXTRA_KEY = "rtmp_key";
+public class BroadcastActivity extends ComponentActivity {
+    public static final String EXTRA_URLS = "rtmp_urls";
+    public static final String EXTRA_LABELS = "rtmp_labels";
     private static final int REQUEST_STREAM_PERMISSIONS = 901;
     private OpenGlView preview;
-    private RtmpCamera2 streamer;
+    private MultiCamera2 streamer;
     private TextView status;
-    private String server;
-    private String streamKey;
+    private ArrayList<String> urls;
+    private ArrayList<String> labels;
     private boolean prepared = false;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        server = getIntent().getStringExtra(EXTRA_SERVER);
-        streamKey = getIntent().getStringExtra(EXTRA_KEY);
-        if (server == null || streamKey == null || streamKey.trim().isEmpty() || !validServer(server)) {
-            Toast.makeText(this, "Atur URL RTMP dan Stream Key di Pengaturan Platform terlebih dahulu.", Toast.LENGTH_LONG).show();
+        urls = getIntent().getStringArrayListExtra(EXTRA_URLS);
+        labels = getIntent().getStringArrayListExtra(EXTRA_LABELS);
+        if (urls == null || urls.isEmpty() || labels == null || labels.size() != urls.size()) {
+            Toast.makeText(this, "Pilih dan atur minimal satu tujuan RTMP terlebih dahulu.", Toast.LENGTH_LONG).show();
             finish();
             return;
+        }
+        for (String url : urls) {
+            if (!validServer(url)) {
+                Toast.makeText(this, "Ada alamat RTMP/RTMPS yang tidak valid. Periksa pengaturan platform.", Toast.LENGTH_LONG).show();
+                finish();
+                return;
+            }
         }
         buildUi();
         if (hasStreamPermissions()) initializeCamera();
@@ -49,11 +56,22 @@ public class BroadcastActivity extends ComponentActivity implements ConnectCheck
         root.setBackgroundColor(0xFF050D1D);
 
         TextView title = new TextView(this);
-        title.setText("SIARAN RTMP MANUAL");
+        title.setText("MULTI DESTINATION RTMP");
         title.setTextColor(0xFFFFFFFF);
         title.setTextSize(19);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         root.addView(title);
+
+        TextView destinations = new TextView(this);
+        StringBuilder names = new StringBuilder("Tujuan: ");
+        for (int i = 0; i < labels.size(); i++) {
+            if (i > 0) names.append(" • ");
+            names.append(labels.get(i).toUpperCase());
+        }
+        destinations.setText(names.toString());
+        destinations.setTextColor(0xFF9BB8D7);
+        destinations.setTextSize(12);
+        root.addView(destinations);
 
         status = new TextView(this);
         status.setText("Memeriksa izin kamera dan mikrofon...");
@@ -70,7 +88,7 @@ public class BroadcastActivity extends ComponentActivity implements ConnectCheck
         root.addView(preview, previewLp);
 
         Button start = new Button(this);
-        start.setText("MULAI SIARAN");
+        start.setText("MULAI SIARAN KE SEMUA TUJUAN");
         start.setOnClickListener(v -> startBroadcast());
         root.addView(start, new LinearLayout.LayoutParams(-1, -2));
 
@@ -80,12 +98,12 @@ public class BroadcastActivity extends ComponentActivity implements ConnectCheck
         root.addView(switchCamera, new LinearLayout.LayoutParams(-1, -2));
 
         Button stop = new Button(this);
-        stop.setText("HENTIKAN SIARAN");
+        stop.setText("HENTIKAN SEMUA SIARAN");
         stop.setOnClickListener(v -> stopBroadcast());
         root.addView(stop, new LinearLayout.LayoutParams(-1, -2));
 
         TextView note = new TextView(this);
-        note.setText("Gunakan RTMPS bila tersedia. Untuk build ini, layar siaran harus tetap aktif; dukungan siaran latar belakang akan ditambahkan terpisah. Stream Key tidak ditampilkan.");
+        note.setText("Satu encoder mengirim ke semua tujuan yang dipilih. Pastikan koneksi internet memiliki kapasitas upload memadai untuk seluruh tujuan. Layar siaran harus tetap aktif pada versi ini; API platform dan siaran latar belakang belum diaktifkan. Gunakan RTMPS bila tersedia.");
         note.setTextColor(0xFF9BB8D7);
         note.setTextSize(11);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
@@ -101,7 +119,9 @@ public class BroadcastActivity extends ComponentActivity implements ConnectCheck
 
     private void initializeCamera() {
         try {
-            streamer = new RtmpCamera2(preview, this);
+            ConnectChecker[] checkers = new ConnectChecker[urls.size()];
+            for (int i = 0; i < checkers.length; i++) checkers[i] = createChecker(i);
+            streamer = new MultiCamera2(preview, checkers, null, null, null);
             int rotation = CameraHelper.getCameraOrientation(this);
             boolean videoOk = streamer.prepareVideo(1280, 720, 30, 1800 * 1024, 2, rotation);
             boolean audioOk = streamer.prepareAudio(128 * 1024, 44100, true, false, false);
@@ -111,10 +131,21 @@ public class BroadcastActivity extends ComponentActivity implements ConnectCheck
             }
             streamer.startPreview(CameraHelper.Facing.BACK, 1280, 720, 30, rotation);
             prepared = true;
-            updateStatus("Pratinjau siap. Tekan MULAI SIARAN untuk terhubung.", true);
+            updateStatus("Pratinjau siap. Siaran akan dikirim ke " + urls.size() + " tujuan.", true);
         } catch (Exception e) {
             updateStatus("Gagal menyiapkan kamera/encoder: " + safeMessage(e), false);
         }
+    }
+
+    private ConnectChecker createChecker(int index) {
+        return new ConnectChecker() {
+            @Override public void onConnectionStarted(String url) { updateStatus(labels.get(index).toUpperCase() + ": menghubungkan...", false); }
+            @Override public void onConnectionSuccess() { updateStatus(labels.get(index).toUpperCase() + ": TERHUBUNG", true); }
+            @Override public void onConnectionFailed(String reason) { updateStatus(labels.get(index).toUpperCase() + ": gagal — " + reason, false); }
+            @Override public void onDisconnect() { updateStatus(labels.get(index).toUpperCase() + ": terputus", false); }
+            @Override public void onAuthError() { updateStatus(labels.get(index).toUpperCase() + ": Stream Key ditolak", false); }
+            @Override public void onAuthSuccess() { updateStatus(labels.get(index).toUpperCase() + ": autentikasi berhasil", true); }
+        };
     }
 
     private void startBroadcast() {
@@ -123,39 +154,38 @@ public class BroadcastActivity extends ComponentActivity implements ConnectCheck
             return;
         }
         if (streamer.isStreaming()) {
-            updateStatus("Siaran sedang berjalan.", true);
+            updateStatus("Encoder siaran sedang berjalan.", true);
             return;
         }
-        String url = server.trim();
-        while (url.endsWith("/")) url = url.substring(0, url.length() - 1);
-        url = url + "/" + streamKey.trim();
-        updateStatus("Menghubungkan ke server RTMP...", false);
+        updateStatus("Menghubungkan ke semua server RTMP...", false);
         try {
-            streamer.startStream(url);
+            for (int i = 0; i < urls.size(); i++) streamer.startStream(MultiType.RTMP, i, urls.get(i));
         } catch (Exception e) {
             updateStatus("Tidak dapat memulai siaran: " + safeMessage(e), false);
         }
     }
 
     private void stopBroadcast() {
-        if (streamer != null && streamer.isStreaming()) {
-            try { streamer.stopStream(); } catch (Exception ignored) { }
-            updateStatus("Siaran dihentikan.", true);
-        } else updateStatus("Tidak ada siaran yang sedang berjalan.", false);
+        if (streamer != null) {
+            try {
+                for (int i = 0; i < urls.size(); i++) streamer.stopStream(MultiType.RTMP, i);
+                if (streamer.isStreaming()) streamer.stopStream();
+                updateStatus("Semua siaran dihentikan.", true);
+            } catch (Exception e) {
+                updateStatus("Gagal menghentikan siaran: " + safeMessage(e), false);
+            }
+        }
     }
 
     private void switchCamera() {
         if (streamer == null || !prepared) return;
-        try {
-            streamer.switchCamera();
-        } catch (Exception e) {
-            updateStatus("Tidak dapat mengganti kamera: " + safeMessage(e), false);
-        }
+        try { streamer.switchCamera(); }
+        catch (Exception e) { updateStatus("Tidak dapat mengganti kamera: " + safeMessage(e), false); }
     }
 
     private boolean validServer(String value) {
         try {
-            java.net.URI parsed = new java.net.URI(value.trim());
+            URI parsed = new URI(value.trim());
             String scheme = parsed.getScheme();
             return ("rtmp".equalsIgnoreCase(scheme) || "rtmps".equalsIgnoreCase(scheme))
                 && parsed.getHost() != null && !parsed.getHost().isEmpty();
@@ -184,16 +214,10 @@ public class BroadcastActivity extends ComponentActivity implements ConnectCheck
         }
     }
 
-    @Override public void onConnectionStarted(String url) { updateStatus("Permintaan koneksi dikirim.", false); }
-    @Override public void onConnectionSuccess() { updateStatus("TERHUBUNG — SIARAN LANGSUNG AKTIF", true); }
-    @Override public void onConnectionFailed(String reason) { updateStatus("Koneksi gagal: " + reason, false); }
-    @Override public void onDisconnect() { updateStatus("Koneksi siaran terputus.", false); }
-    @Override public void onAuthError() { updateStatus("Server menolak autentikasi. Periksa Stream Key.", false); }
-    @Override public void onAuthSuccess() { updateStatus("Autentikasi server berhasil.", true); }
-
     @Override protected void onDestroy() {
         if (streamer != null) {
             try {
+                for (int i = 0; i < urls.size(); i++) streamer.stopStream(MultiType.RTMP, i);
                 if (streamer.isStreaming()) streamer.stopStream();
                 streamer.stopPreview();
             } catch (Exception ignored) { }
