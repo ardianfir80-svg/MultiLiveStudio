@@ -38,6 +38,7 @@ import javax.crypto.spec.GCMParameterSpec;
 public class MainActivity extends ComponentActivity {
     private static final int REQ_MEDIA = 301;
     private static final int REQ_CAMERA = 302;
+    private static final int REQ_NOTIFICATIONS = 303;
     private static final int MEDIA_VIDEO = 1;
     private static final int MEDIA_AUDIO = 2;
     private static final int MEDIA_IMAGE = 3;
@@ -60,6 +61,7 @@ public class MainActivity extends ComponentActivity {
     private final Handler thumbnailHandler = new Handler(Looper.getMainLooper());
     private boolean unlockPromptShowing = false;
     private boolean authenticatedThisForeground = false;
+    private boolean pendingMusicStart = false;
     private CheckBox youtube, tiktok, facebook;
     private boolean youtubeSelected, tiktokSelected, facebookSelected;
 
@@ -992,10 +994,30 @@ public class MainActivity extends ComponentActivity {
         } else if (requestCode == REQ_CAMERA && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
             startCameraMode();
         } else if (requestCode == REQ_CAMERA) setStatus("Izin kamera tidak diberikan", false);
+        else if (requestCode == REQ_NOTIFICATIONS) {
+            boolean granted = Build.VERSION.SDK_INT < 33 ||
+                checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+            if (!granted) setStatus("Izin notifikasi ditolak — musik tetap dapat diputar, tetapi kontrol notifikasi mungkin tidak terlihat", false);
+            if (pendingMusicStart) {
+                pendingMusicStart = false;
+                startMusicPlayback();
+            }
+        }
     }
 
     private void playMusic() {
         if (musicUri == null) { setStatus("Pilih musik terlebih dahulu", false); return; }
+        if (Build.VERSION.SDK_INT >= 33 &&
+                checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            pendingMusicStart = true;
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQ_NOTIFICATIONS);
+            return;
+        }
+        startMusicPlayback();
+    }
+
+    private void startMusicPlayback() {
+        if (musicUri == null) return;
         Intent playback = new Intent(this, PlaybackService.class);
         playback.setAction(PlaybackService.ACTION_PLAY);
         playback.putExtra(PlaybackService.EXTRA_URI, musicUri.toString());
