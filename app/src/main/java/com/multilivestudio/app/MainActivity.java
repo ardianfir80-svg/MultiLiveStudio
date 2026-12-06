@@ -672,11 +672,25 @@ public class MainActivity extends ComponentActivity {
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
-        if (requestCode == REQ_MEDIA && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
-            int type = pendingMediaType; pendingMediaType = 0; showMediaLibrary(type);
+        if (requestCode == REQ_MEDIA) {
+            int type = pendingMediaType;
+            pendingMediaType = 0;
+            boolean allowed = false;
+            if (type == MEDIA_AUDIO) allowed = Build.VERSION.SDK_INT >= 33
+                ? checkSelfPermission("android.permission.READ_MEDIA_AUDIO") == PackageManager.PERMISSION_GRANTED
+                : checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") == PackageManager.PERMISSION_GRANTED;
+            else if (Build.VERSION.SDK_INT >= 34) {
+                String mediaPermission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
+                allowed = checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED ||
+                    checkSelfPermission("android.permission.READ_MEDIA_VISUAL_USER_SELECTED") == PackageManager.PERMISSION_GRANTED;
+            } else if (Build.VERSION.SDK_INT >= 33) {
+                String mediaPermission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
+                allowed = checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED;
+            } else allowed = checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") == PackageManager.PERMISSION_GRANTED;
+            if (allowed) showMediaLibrary(type); else setStatus("Izin media tidak diberikan", false);
         } else if (requestCode == REQ_CAMERA && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
             startCameraMode();
-        } else if (requestCode == REQ_MEDIA || requestCode == REQ_CAMERA) setStatus("Izin tidak diberikan", false);
+        } else if (requestCode == REQ_CAMERA) setStatus("Izin kamera tidak diberikan", false);
     }
 
     private void playMusic() {
