@@ -1,32 +1,47 @@
 package com.multilivestudio.app;
 
 import android.Manifest;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.Bundle;
+import android.os.IBinder;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.ComponentActivity;
 import androidx.core.content.ContextCompat;
-import com.pedro.common.ConnectChecker;
-import com.pedro.encoder.input.video.CameraHelper;
-import com.pedro.library.multiple.MultiCamera2;
-import com.pedro.library.multiple.MultiType;
 import com.pedro.library.view.OpenGlView;
-import java.net.URI;
 import java.util.ArrayList;
 
 public class BroadcastActivity extends ComponentActivity {
-    public static final String EXTRA_URLS = "rtmp_urls";
-    public static final String EXTRA_LABELS = "rtmp_labels";
+    public static final String EXTRA_URLS = RtmpBroadcastService.EXTRA_URLS;
+    public static final String EXTRA_LABELS = RtmpBroadcastService.EXTRA_LABELS;
     private static final int REQUEST_STREAM_PERMISSIONS = 901;
     private OpenGlView preview;
-    private MultiCamera2 streamer;
+    private RtmpBroadcastService service;
     private TextView status;
     private ArrayList<String> urls;
     private ArrayList<String> labels;
-    private boolean prepared = false;
+    private boolean bound = false;
+
+    private final ServiceConnection connection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+            RtmpBroadcastService.LocalBinder local = (RtmpBroadcastService.LocalBinder) binder;
+            service = local.getService();
+            service.setStatusListener((message, good) -> updateStatus(message, good));
+            service.attachPreview(preview);
+            if (service.isStreaming()) updateStatus("Siaran tetap berjalan di latar belakang.", true);
+        }
+        @Override public void onServiceDisconnected(ComponentName name) {
+            service = null;
+            updateStatus("Koneksi ke layanan siaran terputus.", false);
+        }
+    };
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -37,16 +52,7 @@ public class BroadcastActivity extends ComponentActivity {
             finish();
             return;
         }
-        for (String url : urls) {
-            if (!validServer(url)) {
-                Toast.makeText(this, "Ada alamat RTMP/RTMPS yang tidak valid. Periksa pengaturan platform.", Toast.LENGTH_LONG).show();
-                finish();
-                return;
-            }
-        }
         buildUi();
-        if (hasStreamPermissions()) initializeCamera();
-        else requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, REQUEST_STREAM_PERMISSIONS);
     }
 
     private void buildUi() {
@@ -74,7 +80,7 @@ public class BroadcastActivity extends ComponentActivity {
         root.addView(destinations);
 
         status = new TextView(this);
-        status.setText("Memeriksa izin kamera dan mikrofon...");
+        status.setText("Siap. Tekan MULAI untuk menjalankan siaran.");
         status.setTextColor(0xFFFFC477);
         status.setTextSize(13);
         LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(-1, -2);
@@ -103,7 +109,7 @@ public class BroadcastActivity extends ComponentActivity {
         root.addView(stop, new LinearLayout.LayoutParams(-1, -2));
 
         TextView note = new TextView(this);
-        note.setText("Satu encoder mengirim ke semua tujuan yang dipilih. Pastikan koneksi internet memiliki kapasitas upload memadai untuk seluruh tujuan. Layar siaran harus tetap aktif pada versi ini; API platform dan siaran latar belakang belum diaktifkan. Gunakan RTMPS bila tersedia.");
+        note.setText("Satu encoder mengirim ke semua tujuan yang dipilih. Pastikan koneksi internet memiliki kapasitas upload memadai. Siaran dapat tetap berjalan saat aplikasi diminimalkan; gunakan notifikasi untuk menghentikannya. Gunakan RTMPS bila tersedia.");
         note.setTextColor(0xFF9BB8D7);
         note.setTextSize(11);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
@@ -112,89 +118,53 @@ public class BroadcastActivity extends ComponentActivity {
         setContentView(root);
     }
 
+    @Override protected void onStart() {
+        super.onStart();
+        Intent serviceIntent = new Intent(this, RtmpBroadcastService.class);
+        bound = bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE);
+    }
+
+    @Override protected void onStop() {
+        if (service != null) {
+            service.setStatusListener(null);
+            service.detachPreview();
+        }
+        if (bound) {
+            unbindService(connection);
+            bound = false;
+        }
+        service = null;
+        super.onStop();
+    }
+
     private boolean hasStreamPermissions() {
         return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
             && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
     }
 
-    private void initializeCamera() {
-        try {
-            ConnectChecker[] checkers = new ConnectChecker[urls.size()];
-            for (int i = 0; i < checkers.length; i++) checkers[i] = createChecker(i);
-            streamer = new MultiCamera2(preview, checkers, null, null, null);
-            int rotation = CameraHelper.getCameraOrientation(this);
-            boolean videoOk = streamer.prepareVideo(1280, 720, 30, 1800 * 1024, 2, rotation);
-            boolean audioOk = streamer.prepareAudio(128 * 1024, 44100, true, false, false);
-            if (!videoOk || !audioOk) {
-                updateStatus("Perangkat tidak mendukung konfigurasi encoder video/audio ini.", false);
-                return;
-            }
-            streamer.startPreview(CameraHelper.Facing.BACK, 1280, 720, 30, rotation);
-            prepared = true;
-            updateStatus("Pratinjau siap. Siaran akan dikirim ke " + urls.size() + " tujuan.", true);
-        } catch (Exception e) {
-            updateStatus("Gagal menyiapkan kamera/encoder: " + safeMessage(e), false);
-        }
-    }
-
-    private ConnectChecker createChecker(int index) {
-        return new ConnectChecker() {
-            @Override public void onConnectionStarted(String url) { updateStatus(labels.get(index).toUpperCase() + ": menghubungkan...", false); }
-            @Override public void onConnectionSuccess() { updateStatus(labels.get(index).toUpperCase() + ": TERHUBUNG", true); }
-            @Override public void onConnectionFailed(String reason) { updateStatus(labels.get(index).toUpperCase() + ": gagal — " + reason, false); }
-            @Override public void onDisconnect() { updateStatus(labels.get(index).toUpperCase() + ": terputus", false); }
-            @Override public void onAuthError() { updateStatus(labels.get(index).toUpperCase() + ": Stream Key ditolak", false); }
-            @Override public void onAuthSuccess() { updateStatus(labels.get(index).toUpperCase() + ": autentikasi berhasil", true); }
-        };
-    }
-
     private void startBroadcast() {
-        if (!prepared || streamer == null) {
-            updateStatus("Kamera dan encoder belum siap. Periksa izin perangkat.", false);
+        if (!hasStreamPermissions()) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, REQUEST_STREAM_PERMISSIONS);
             return;
         }
-        if (streamer.isStreaming()) {
-            updateStatus("Encoder siaran sedang berjalan.", true);
-            return;
-        }
-        updateStatus("Menghubungkan ke semua server RTMP...", false);
-        try {
-            for (int i = 0; i < urls.size(); i++) streamer.startStream(MultiType.RTMP, i, urls.get(i));
-        } catch (Exception e) {
-            updateStatus("Tidak dapat memulai siaran: " + safeMessage(e), false);
-        }
-    }
-
-    private void stopBroadcast() {
-        if (streamer != null) {
-            try {
-                for (int i = 0; i < urls.size(); i++) streamer.stopStream(MultiType.RTMP, i);
-                if (streamer.isStreaming()) streamer.stopStream();
-                updateStatus("Semua siaran dihentikan.", true);
-            } catch (Exception e) {
-                updateStatus("Gagal menghentikan siaran: " + safeMessage(e), false);
-            }
-        }
+        Intent intent = new Intent(this, RtmpBroadcastService.class);
+        intent.setAction(RtmpBroadcastService.ACTION_START);
+        intent.putStringArrayListExtra(RtmpBroadcastService.EXTRA_URLS, urls);
+        intent.putStringArrayListExtra(RtmpBroadcastService.EXTRA_LABELS, labels);
+        if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(this, intent);
+        else startService(intent);
+        updateStatus("Menyiapkan encoder dan menghubungkan semua tujuan...", false);
     }
 
     private void switchCamera() {
-        if (streamer == null || !prepared) return;
-        try { streamer.switchCamera(); }
-        catch (Exception e) { updateStatus("Tidak dapat mengganti kamera: " + safeMessage(e), false); }
+        if (service != null && service.isStreaming()) service.switchCamera();
+        else updateStatus("Mulai siaran terlebih dahulu untuk mengganti kamera.", false);
     }
 
-    private boolean validServer(String value) {
-        try {
-            URI parsed = new URI(value.trim());
-            String scheme = parsed.getScheme();
-            return ("rtmp".equalsIgnoreCase(scheme) || "rtmps".equalsIgnoreCase(scheme))
-                && parsed.getHost() != null && !parsed.getHost().isEmpty();
-        } catch (Exception e) { return false; }
-    }
-
-    private String safeMessage(Exception e) {
-        String message = e.getMessage();
-        return message == null ? e.getClass().getSimpleName() : message;
+    private void stopBroadcast() {
+        Intent intent = new Intent(this, RtmpBroadcastService.class).setAction(RtmpBroadcastService.ACTION_STOP);
+        startService(intent);
+        updateStatus("Perintah menghentikan semua siaran dikirim.", true);
     }
 
     private void updateStatus(String message, boolean good) {
@@ -209,20 +179,8 @@ public class BroadcastActivity extends ComponentActivity {
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
         if (requestCode == REQUEST_STREAM_PERMISSIONS) {
-            if (hasStreamPermissions()) initializeCamera();
+            if (hasStreamPermissions()) startBroadcast();
             else updateStatus("Izin kamera dan mikrofon wajib diberikan untuk siaran.", false);
         }
-    }
-
-    @Override protected void onDestroy() {
-        if (streamer != null) {
-            try {
-                for (int i = 0; i < urls.size(); i++) streamer.stopStream(MultiType.RTMP, i);
-                if (streamer.isStreaming()) streamer.stopStream();
-                streamer.stopPreview();
-            } catch (Exception ignored) { }
-            streamer = null;
-        }
-        super.onDestroy();
     }
 }
