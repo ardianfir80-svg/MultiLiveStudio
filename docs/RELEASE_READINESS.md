@@ -10,7 +10,7 @@
 - [x] Opsi kunci aplikasi melalui kredensial perangkat.
 - [x] Backup aplikasi dinonaktifkan dan cleartext traffic diblokir.
 - [x] Permintaan izin notifikasi Android 13+ saat pengguna memulai musik.
-- [x] Siaran RTMP/RTMPS manual ke satu tujuan dengan kamera dan mikrofon.
+- [x] Siaran RTMP/RTMPS manual ke beberapa tujuan dengan kamera dan mikrofon.
 - [ ] Foreground service untuk mempertahankan siaran RTMP ketika aplikasi diminimalkan.
 - [ ] Uji fisik di beberapa perangkat Android dan versi OS.
 - [ ] Uji izin media penuh/parsial Android 14+.
@@ -21,7 +21,7 @@
 
 ## Sengaja ditunda (permintaan pemilik)
 - Integrasi API/OAuth YouTube, TikTok, Facebook.
-- Multi-destination fan-out ke beberapa platform dalam satu sesi.
+- Foreground service untuk mempertahankan siaran RTMP ketika aplikasi diminimalkan.
 - Mesin encoder dan siaran RTMP langsung.
 - Koneksi akun dan sinkronisasi platform.
 
