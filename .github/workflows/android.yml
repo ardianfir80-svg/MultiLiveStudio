@@ -43,7 +43,7 @@ jobs:
 
       - name: Build signed release APK
         if: ${{ steps.signing.outputs.has_signing == 'true' }}
-        run: gradle assembleRelease -PversionCode=${{ github.run_number }} --stacktrace
+        run: gradle assembleRelease bundleRelease -PversionCode=${{ github.run_number }} --stacktrace
 
       - name: Build debug APK (temporary until signing secrets are configured)
         if: ${{ steps.signing.outputs.has_signing != 'true' }}
@@ -55,6 +55,14 @@ jobs:
         with:
           name: MultiLiveStudio-RELEASE-v${{ github.run_number }}
           path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+
+      - name: Upload Google Play Android App Bundle
+        if: ${{ steps.signing.outputs.has_signing == 'true' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: MultiLiveStudio-PLAY-AAB-v${{ github.run_number }}
+          path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
 
       - name: Upload debug APK
