@@ -17,17 +17,17 @@
 <h2>Information handled by the app</h2>
 <ul>
 <li><strong>Media library:</strong> If you grant permission, the app reads media names and content from your device's shared media library so you can select images, videos, and audio for local preview or playback.</li>
-<li><strong>Camera:</strong> If you grant camera permission, the app displays a local camera preview and lets you switch between the front and rear cameras. The current camera preview does not itself transmit or upload camera footage.</li>
+<li><strong>Camera and microphone:</strong> If you grant camera and microphone permissions and explicitly start a manual RTMP broadcast, the app captures camera video and microphone audio and sends them to the RTMP/RTMPS destination and stream key that you entered. Stop the broadcast to end transmission. The app does not send this stream to the developer.</li>
 <li><strong>App settings:</strong> Platform selections and app preferences are stored locally on your device.</li>
 <li><strong>RTMP credentials:</strong> If you enter an RTMP address or stream key in the relevant settings, the current app stores those values locally using AES-GCM encryption with a key held by Android Keystore. Do not share your stream key.</li>
 </ul>
 
 <h2>Collection and sharing</h2>
-<p>The current app version does not include an account registration service, advertising SDK, analytics SDK, or app-operated cloud account service. The app does not automatically upload your selected media, camera preview, or locally stored settings to the developer. The current platform selection screen is a settings/preparation screen; official platform account integrations and live broadcasting are not active in this build.</p>
+<p>The current app version does not include an account registration service, advertising SDK, analytics SDK, or app-operated cloud account service. The app does not automatically upload your selected media, camera preview, or locally stored settings to the developer. The current platform selection screen is a settings/preparation screen. Manual RTMP/RTMPS broadcasting is available when configured by the user. Official platform account integrations and platform APIs are not active in this build.</p>
 <p>If a future version adds advertising, analytics, cloud processing, account connections, or platform integrations, this policy and the app's store disclosures will be updated before those features are released. When you use a third-party service, that provider's own privacy policy and terms also apply.</p>
 
 <h2>Permissions and your choices</h2>
-<p>You can deny or revoke media and camera permissions in Android Settings. Without the relevant permission, the corresponding media library or camera feature may not work. You can stop using the app or uninstall it at any time. Android may retain or remove app data according to the device's uninstall and backup settings.</p>
+<p>You can deny or revoke media and camera permissions in Android Settings. Without the relevant permission, the corresponding media library, camera preview, or microphone-enabled broadcast feature may not work. You can stop a manual broadcast at any time from its broadcast screen. You can stop using the app or uninstall it at any time. Android may retain or remove app data according to the device's uninstall and backup settings.</p>
 
 <h2>Security and retention</h2>
 <p>Some settings and encrypted credentials are retained locally until you delete them, clear the app's data, or uninstall the app. The app disables Android cloud backup for its application data and blocks cleartext network traffic. No security measure is perfect; keep your device protected and do not disclose credentials.</p>
