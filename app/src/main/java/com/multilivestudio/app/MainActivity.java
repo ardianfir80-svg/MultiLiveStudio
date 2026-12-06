@@ -116,6 +116,11 @@ public class MainActivity extends ComponentActivity {
         statusLp.topMargin = dp(15);
         root.addView(statusPanel, statusLp);
 
+        TextView liveNotice = text("MODE PRATINJAU LOKAL  •  SIARAN LIVE BELUM AKTIF", 11, 0xFFFFC477, true);
+        LinearLayout.LayoutParams liveNoticeLp = matchWrap();
+        liveNoticeLp.topMargin = dp(7);
+        root.addView(liveNotice, liveNoticeLp);
+
         // Main video stage
         TextView videoTitle = text("PRATINJAU VIDEO", 14, WHITE, true);
         LinearLayout.LayoutParams titleLp = matchWrap();
@@ -370,9 +375,9 @@ public class MainActivity extends ComponentActivity {
                 .setPositiveButton("OK", null).show();
         });
 
-        addPlatformLoginButton(content, "▶", "LOGIN YOUTUBE", "https://studio.youtube.com/");
-        addPlatformLoginButton(content, "♪", "LOGIN TIKTOK", "https://www.tiktok.com/live/creator-center");
-        addPlatformLoginButton(content, "f", "LOGIN FACEBOOK", "https://www.facebook.com/live/producer/");
+        addPlatformLoginButton(content, "▶", "BUKA YOUTUBE STUDIO", "https://studio.youtube.com/");
+        addPlatformLoginButton(content, "♪", "BUKA TIKTOK LIVE CENTER", "https://www.tiktok.com/live/creator-center");
+        addPlatformLoginButton(content, "f", "BUKA FACEBOOK LIVE PRODUCER", "https://www.facebook.com/live/producer/");
 
         TextView divider = text("SETELAH LOGIN", 12, BLUE, true);
         LinearLayout.LayoutParams dividerLp = matchWrap();
@@ -388,7 +393,7 @@ public class MainActivity extends ComponentActivity {
         addRtmpConfigButton(content, "ATUR RTMP FACEBOOK", "facebook");
 
         new AlertDialog.Builder(this)
-            .setTitle("LOGIN PLATFORM")
+            .setTitle("PENGATURAN PLATFORM")
             .setView(content)
             .setNegativeButton("TUTUP", (d, w) -> d.dismiss())
             .show();
@@ -444,9 +449,9 @@ public class MainActivity extends ComponentActivity {
             .setPositiveButton("SIMPAN", (d, w) -> {
                 String url = server.getText().toString().trim();
                 String streamKey = key.getText().toString().trim();
-                if (!(url.startsWith("rtmp://") || url.startsWith("rtmps://")) || streamKey.isEmpty()) {
+                if (!isValidRtmpUrl(url) || streamKey.isEmpty()) {
                     new AlertDialog.Builder(this)
-                        .setMessage("URL harus diawali rtmp:// atau rtmps:// dan Stream Key tidak boleh kosong.")
+                        .setMessage("Masukkan URL RTMP/RTMPS yang valid (termasuk nama host) dan Stream Key yang tidak kosong.")
                         .setPositiveButton("OK", null).show();
                     return;
                 }
@@ -461,6 +466,17 @@ public class MainActivity extends ComponentActivity {
             })
             .setNegativeButton("BATAL", null)
             .show();
+    }
+
+    private boolean isValidRtmpUrl(String value) {
+        try {
+            java.net.URI parsed = new java.net.URI(value);
+            String scheme = parsed.getScheme();
+            return ("rtmp".equalsIgnoreCase(scheme) || "rtmps".equalsIgnoreCase(scheme))
+                && parsed.getHost() != null && !parsed.getHost().isEmpty();
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private SecretKey getOrCreateStorageKey() throws Exception {
@@ -643,6 +659,7 @@ public class MainActivity extends ComponentActivity {
 
     private void openMedia(int type, Uri uri) {
         cameraPreview.setVisibility(View.GONE);
+        if (cameraProvider != null) cameraProvider.unbindAll();
         if (type == MEDIA_VIDEO) {
             videoUri = uri; imagePreview.setVisibility(View.GONE); video.setVisibility(View.VISIBLE);
             previewPlaceholder.setVisibility(View.GONE); video.setVideoURI(uri);
