@@ -181,18 +181,6 @@ public class MainActivity extends Activity {
         playbackLp.topMargin = dp(7);
         root.addView(playback, playbackLp);
 
-        LinearLayout playback = new LinearLayout(this);
-        playback.setOrientation(LinearLayout.HORIZONTAL);
-        playback.setGravity(Gravity.CENTER);
-        Button playVideo = smallButton("▶  PUTAR VIDEO");
-        playVideo.setOnClickListener(v -> { if (videoUri != null) { showVideo(); video.start(); } else setStatus("Pilih video dari penyimpanan", false); });
-        Button pauseVideo = smallButton("Ⅱ  JEDA");
-        pauseVideo.setOnClickListener(v -> { video.pause(); if (music != null && music.isPlaying()) music.pause(); });
-        playback.addView(playVideo, weightParams());
-        playback.addView(pauseVideo, weightParams());
-        LinearLayout.LayoutParams playbackLp = matchWrap(); playbackLp.topMargin = dp(7);
-        root.addView(playback, playbackLp);
-
         // Separate music controls
         LinearLayout musicPanel = panel();
         musicPanel.setPadding(dp(14), dp(14), dp(14), dp(14));
