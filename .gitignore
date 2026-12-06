@@ -1,0 +1,17 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+.idea/
+*.iml
+*.jks
+*.keystore
+*.apk
+*.aab
+
+# Generated Play Store raster assets (published as CI artifacts)
+store-assets/rendered/
+
+# OS files
+.DS_Store
+Thumbs.db
