@@ -291,30 +291,25 @@ public class MainActivity extends ComponentActivity {
                 .setNegativeButton("BATAL", null).show();
             return;
         }
-        if (platforms.size() == 1) {
-            startBroadcastForPlatform(platforms.get(0));
-            return;
-        }
-        String[] labels = new String[platforms.size()];
-        for (int i = 0; i < platforms.size(); i++) labels[i] = platforms.get(i).toUpperCase();
-        new AlertDialog.Builder(this).setTitle("PILIH TUJUAN SIARAN")
-            .setItems(labels, (d, which) -> startBroadcastForPlatform(platforms.get(which)))
-            .setNegativeButton("BATAL", null).show();
-    }
-
-    private void startBroadcastForPlatform(String platform) {
-        String server = readSecure(platform + "_server");
-        String key = readSecure(platform + "_key");
-        if (server.isEmpty() || key.isEmpty()) {
-            new AlertDialog.Builder(this)
-                .setMessage("URL RTMP atau Stream Key untuk " + platform.toUpperCase() + " belum diatur.")
-                .setPositiveButton("ATUR SEKARANG", (d, w) -> openRtmpConfigDialog(platform))
-                .setNegativeButton("BATAL", null).show();
-            return;
+        ArrayList<String> urls = new ArrayList<>();
+        ArrayList<String> labels = new ArrayList<>();
+        for (String platform : platforms) {
+            String server = readSecure(platform + "_server");
+            String key = readSecure(platform + "_key");
+            if (server.isEmpty() || key.isEmpty()) {
+                new AlertDialog.Builder(this)
+                    .setMessage("URL RTMP atau Stream Key untuk " + platform.toUpperCase() + " belum diatur. Lengkapi semua tujuan yang dipilih.")
+                    .setPositiveButton("ATUR SEKARANG", (d, w) -> openRtmpConfigDialog(platform))
+                    .setNegativeButton("BATAL", null).show();
+                return;
+            }
+            while (server.endsWith("/")) server = server.substring(0, server.length() - 1);
+            urls.add(server + "/" + key.trim());
+            labels.add(platform);
         }
         Intent intent = new Intent(this, BroadcastActivity.class);
-        intent.putExtra(BroadcastActivity.EXTRA_SERVER, server);
-        intent.putExtra(BroadcastActivity.EXTRA_KEY, key);
+        intent.putStringArrayListExtra(BroadcastActivity.EXTRA_URLS, urls);
+        intent.putStringArrayListExtra(BroadcastActivity.EXTRA_LABELS, labels);
         startActivity(intent);
     }
 
