@@ -24,6 +24,7 @@ public class MainActivity extends Activity {
     private TextView status;
     private Uri videoUri;
     private CheckBox youtube, tiktok, facebook;
+    private boolean youtubeSelected, tiktokSelected, facebookSelected;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -172,9 +173,12 @@ public class MainActivity extends Activity {
         content.setPadding(dp(8), dp(4), dp(8), dp(4));
         TextView heading = text("INTEGRASI PLATFORM", 13, BLUE, true);
         content.addView(heading, matchWrap());
-        youtube = platformCheck("▶", "YouTube", "Pengaturan koneksi");
-        tiktok = platformCheck("♪", "TikTok", "Pengaturan koneksi");
-        facebook = platformCheck("f", "Facebook", "Pengaturan koneksi");
+        youtube = platformCheck("▶", "YouTube", "Pilih platform");
+        tiktok = platformCheck("♪", "TikTok", "Pilih platform");
+        facebook = platformCheck("f", "Facebook", "Pilih platform");
+        youtube.setChecked(youtubeSelected);
+        tiktok.setChecked(tiktokSelected);
+        facebook.setChecked(facebookSelected);
         content.addView(youtube, matchWrap());
         content.addView(tiktok, matchWrap());
         content.addView(facebook, matchWrap());
@@ -185,7 +189,10 @@ public class MainActivity extends Activity {
             .setTitle("PENGATURAN  ⚙")
             .setView(content)
             .setPositiveButton("SIMPAN", (d, w) -> {
-                setStatus("Pengaturan platform disimpan", true);
+                youtubeSelected = youtube.isChecked();
+                tiktokSelected = tiktok.isChecked();
+                facebookSelected = facebook.isChecked();
+                setStatus("Pilihan platform disimpan", true);
             })
             .setNegativeButton("TUTUP", (d, w) -> d.dismiss())
             .show();
@@ -193,9 +200,9 @@ public class MainActivity extends Activity {
 
     private void prepareLive() {
         StringBuilder chosen = new StringBuilder();
-        if (youtube != null && youtube.isChecked()) chosen.append("YouTube, ");
-        if (tiktok != null && tiktok.isChecked()) chosen.append("TikTok, ");
-        if (facebook != null && facebook.isChecked()) chosen.append("Facebook, ");
+        if (youtubeSelected) chosen.append("YouTube, ");
+        if (tiktokSelected) chosen.append("TikTok, ");
+        if (facebookSelected) chosen.append("Facebook, ");
         if (chosen.length() == 0) {
             setStatus("Pilih platform melalui Pengaturan ⚙", false);
             return;
