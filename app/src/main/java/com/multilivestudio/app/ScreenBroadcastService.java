@@ -7,6 +7,7 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.media.MediaRecorder;
 import android.media.projection.MediaProjection;
 import android.media.projection.MediaProjectionManager;
 import android.os.Build;
@@ -83,8 +84,8 @@ public class ScreenBroadcastService extends Service {
             }, new android.os.Handler(getMainLooper()));
 
             AudioSource audioSource;
-            if (audioMode == 1 && Build.VERSION.SDK_INT >= 29) audioSource = new InternalAudioSource(projection);
-            else if (audioMode == 2 && Build.VERSION.SDK_INT >= 29) audioSource = new MixAudioSource(projection);
+            if (audioMode == 1 && Build.VERSION.SDK_INT >= 29) audioSource = new InternalAudioSource(projection, null);
+            else if (audioMode == 2 && Build.VERSION.SDK_INT >= 29) audioSource = new MixAudioSource(projection, null, MediaRecorder.AudioSource.DEFAULT);
             else audioSource = new MicrophoneSource();
 
             ConnectChecker[] checkers = new ConnectChecker[urls.size()];
