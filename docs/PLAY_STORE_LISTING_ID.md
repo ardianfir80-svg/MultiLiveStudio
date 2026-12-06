@@ -6,7 +6,7 @@
 MULTI LIVE STUDIO
 
 ## Deskripsi singkat
-Kelola pratinjau media, video, kamera, dan musik latar dalam satu studio.
+Kelola media, pratinjau kamera, musik latar, dan siaran RTMP manual.
 
 ## Deskripsi lengkap
 MULTI LIVE STUDIO membantu Anda menyiapkan media dari perangkat Android dalam satu tempat.
@@ -20,9 +20,10 @@ FITUR YANG TERSEDIA
 - Kontrol musik melalui notifikasi Android (memerlukan izin notifikasi).
 - Pengaturan perangkat dan opsi kunci aplikasi menggunakan keamanan layar perangkat.
 - Penyimpanan lokal alamat RTMP dan Stream Key dengan enkripsi Android Keystore.
+- Siaran manual RTMP/RTMPS ke satu tujuan yang dipilih pengguna.
 
 INFORMASI PENTING
-Build saat ini berfungsi sebagai studio media dan alat persiapan. Build ini belum mengirim siaran langsung ke YouTube, TikTok, Facebook, atau server RTMP. Kamera hanya menampilkan pratinjau lokal. Integrasi akun dan layanan API resmi belum tersedia pada versi ini.
+Build saat ini mendukung siaran RTMP/RTMPS manual ke satu tujuan yang dimasukkan pengguna. Build ini belum memiliki integrasi akun atau API resmi YouTube, TikTok, dan Facebook, serta belum mendukung siaran ke beberapa tujuan sekaligus. Untuk menjaga sesi siaran, layar siaran harus tetap aktif pada versi ini.
 
 Privasi media: akses galeri dan kamera hanya digunakan setelah izin Android diberikan. Media pilihan diproses untuk pratinjau atau pemutaran lokal.
 
