@@ -5,6 +5,7 @@
 - [x] Library video cepat di layar utama.
 - [x] Pratinjau kamera lokal dan pemilihan kamera depan/belakang.
 - [x] Pemutaran musik melalui foreground service.
+- [x] Kontrol volume video dan musik terpisah, termasuk mute dan penyimpanan preferensi.
 - [x] Kontrol pemutaran dari notifikasi.
 - [x] Enkripsi kredensial RTMP lokal dengan Android Keystore.
 - [x] Opsi kunci aplikasi melalui kredensial perangkat.
@@ -14,6 +15,8 @@
 - [x] Foreground service kamera/mikrofon untuk mempertahankan siaran RTMP ketika aplikasi diminimalkan.
 - [x] Kontrol penghentian siaran dari notifikasi foreground service.
 - [ ] Uji fisik di beberapa perangkat Android dan versi OS.
+- [ ] Verifikasi permintaan izin media Android 13 untuk gambar/video/audio dan akses media parsial Android 14+.
+- [ ] Verifikasi kontrol volume video/musik, mute, pemisahan level, dan persistensi preferensi.
 - [ ] Uji siaran RTMP/RTMPS ke satu tujuan dan beberapa tujuan nyata, termasuk kegagalan salah satu tujuan.
 - [ ] Uji izin media penuh/parsial Android 14+.
 - [ ] Uji pemutaran musik saat layar mati, aplikasi diminimalkan, dan setelah notifikasi ditolak.
