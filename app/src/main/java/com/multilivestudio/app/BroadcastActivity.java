@@ -171,7 +171,7 @@ public class BroadcastActivity extends ComponentActivity {
             }
         }
         if (hasUnencryptedRtmp) {
-            confirmation += "\\n\\nPERINGATAN KEAMANAN: RTMP biasa tidak mengenkripsi video, audio, dan Stream Key selama transmisi. Gunakan RTMPS jika server mendukungnya.";
+            confirmation += "\n\nPERINGATAN KEAMANAN: RTMP biasa tidak mengenkripsi video, audio, dan Stream Key selama transmisi. Gunakan RTMPS jika server mendukungnya.";
         }
         new AlertDialog.Builder(this)
             .setTitle("KONFIRMASI SIARAN")
