@@ -219,8 +219,9 @@ public class RtmpBroadcastService extends Service {
     }
 
     private String safeMessage(Exception e) {
-        String message = e.getMessage();
-        return message == null ? e.getClass().getSimpleName() : message;
+        // Exception messages from networking/encoder libraries may contain a full RTMP
+        // endpoint, including a Stream Key. Never surface raw exception text to users.
+        return e == null ? "Kesalahan tidak diketahui" : e.getClass().getSimpleName();
     }
 
     @Override public IBinder onBind(Intent intent) { return binder; }
