@@ -47,16 +47,30 @@ public class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(BG);
+
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(dp(16), dp(18), dp(16), dp(28));
+        root.setPadding(dp(16), dp(14), dp(16), dp(26));
         scroll.addView(root);
 
+        // Header
         LinearLayout topBar = new LinearLayout(this);
         topBar.setOrientation(LinearLayout.HORIZONTAL);
         topBar.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand = text("MULTI LIVE STUDIO", 22, BLUE, true);
-        topBar.addView(brand, new LinearLayout.LayoutParams(0, dp(42), 1));
+        TextView logo = text("ML", 17, WHITE, true);
+        logo.setGravity(Gravity.CENTER);
+        logo.setBackground(round(0xFF007FC4, 12, 0xFF38C7FF, 1));
+        topBar.addView(logo, new LinearLayout.LayoutParams(dp(46), dp(46)));
+        LinearLayout brandBlock = new LinearLayout(this);
+        brandBlock.setOrientation(LinearLayout.VERTICAL);
+        TextView brand = text("MULTI LIVE STUDIO", 18, WHITE, true);
+        TextView tagline = text("LIVE VIDEO CONTROL", 10, 0xFF91B8D8, true);
+        brandBlock.addView(brand);
+        brandBlock.addView(tagline);
+        LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(0, -2, 1);
+        brandLp.leftMargin = dp(11);
+        topBar.addView(brandBlock, brandLp);
+
         Button gear = new Button(this);
         gear.setText("⚙");
         gear.setTextSize(21);
@@ -65,115 +79,128 @@ public class MainActivity extends Activity {
         gear.setPadding(0, 0, 0, 0);
         gear.setBackground(round(0xFF12365A, 12, 0xFF2878A8, 1));
         gear.setOnClickListener(v -> openSettings());
-        topBar.addView(gear, new LinearLayout.LayoutParams(dp(44), dp(42)));
+        topBar.addView(gear, new LinearLayout.LayoutParams(dp(46), dp(46)));
         root.addView(topBar, matchWrap());
-        TextView tagline = text("YOUR PERSONAL LIVE CONTROL ROOM", 10, 0xFF9BB8D7, true);
-        tagline.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams tagLp = matchWrap();
-        tagLp.topMargin = dp(4);
-        root.addView(tagline, tagLp);
 
-        // Reserved hero artwork area for the user's exact blue mini-pickup reference.
-        LinearLayout hero = panel();
-        hero.setGravity(Gravity.CENTER);
-        hero.setPadding(dp(14), dp(18), dp(14), dp(18));
-        TextView heroTitle = text("STUDIO SIAP MENGUDARA", 17, WHITE, true);
-        heroTitle.setGravity(Gravity.CENTER);
-        hero.addView(heroTitle, matchWrap());
-        TextView heroSub = text("IDENTITAS VISUAL PICKUP BIRU • MULTI PLATFORM", 10, 0xFF9BB8D7, true);
-        heroSub.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams hs = matchWrap(); hs.topMargin = dp(7);
-        hero.addView(heroSub, hs);
-        LinearLayout.LayoutParams hp = matchWrap(); hp.topMargin = dp(16);
-        root.addView(hero, hp);
-
-        status = text("●  STUDIO SIAP DIGUNAKAN", 12, 0xFF65E6B2, true);
-        status.setGravity(Gravity.CENTER);
+        // Clear studio status
         LinearLayout statusPanel = panel();
-        statusPanel.setPadding(dp(12), dp(12), dp(12), dp(12));
-        statusPanel.addView(status, matchWrap());
-        LinearLayout.LayoutParams sp = matchWrap(); sp.topMargin = dp(12);
-        root.addView(statusPanel, sp);
+        statusPanel.setOrientation(LinearLayout.HORIZONTAL);
+        statusPanel.setGravity(Gravity.CENTER_VERTICAL);
+        statusPanel.setPadding(dp(13), dp(11), dp(13), dp(11));
+        TextView dot = text("●", 13, 0xFF65E6B2, true);
+        statusPanel.addView(dot);
+        status = text("  STUDIO SIAP DIGUNAKAN", 12, WHITE, true);
+        statusPanel.addView(status);
+        LinearLayout.LayoutParams statusLp = matchWrap();
+        statusLp.topMargin = dp(15);
+        root.addView(statusPanel, statusLp);
 
-        section(root, "01", "LIVE CONTROL", "Atur platform melalui menu Pengaturan");
-        LinearLayout livePanel = panel();
-        livePanel.setPadding(dp(14), dp(14), dp(14), dp(14));
-        TextView liveInfo = text("PILIHAN PLATFORM LIVE", 14, WHITE, true);
-        livePanel.addView(liveInfo, matchWrap());
-        TextView liveHint = text("YouTube  •  TikTok  •  Facebook", 12, 0xFF9BB8D7, false);
-        LinearLayout.LayoutParams lhp = matchWrap(); lhp.topMargin = dp(5);
-        livePanel.addView(liveHint, lhp);
-        Button prepare = actionButton("PERSIAPAN LIVE  →", true);
-        prepare.setOnClickListener(v -> prepareLive());
-        LinearLayout.LayoutParams prep = matchWrap(); prep.topMargin = dp(12);
-        livePanel.addView(prepare, prep);
-        LinearLayout.LayoutParams pp = matchWrap(); pp.topMargin = dp(8);
-        root.addView(livePanel, pp);
+        // Main video stage
+        TextView videoTitle = text("PRATINJAU VIDEO", 14, WHITE, true);
+        LinearLayout.LayoutParams titleLp = matchWrap();
+        titleLp.topMargin = dp(20);
+        root.addView(videoTitle, titleLp);
+        TextView videoHint = text("Pilih video dari galeri untuk ditampilkan di sini", 11, 0xFF91A9C8, false);
+        LinearLayout.LayoutParams hintLp = matchWrap();
+        hintLp.topMargin = dp(3);
+        root.addView(videoHint, hintLp);
 
-        section(root, "02", "VIDEO PREVIEW", "Pratinjau video dari galeri");
         FrameLayout preview = new FrameLayout(this);
-        preview.setBackground(round(Color.BLACK, 18, 0xFF234568, 1));
+        preview.setBackground(round(Color.BLACK, 18, 0xFF2878A8, 1));
         preview.setClipToOutline(true);
         video = new VideoView(this);
-        // Ulangi video otomatis dari awal saat pemutaran mencapai akhir.
         video.setOnCompletionListener(mp -> video.start());
-        FrameLayout.LayoutParams vp = new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER);
-        preview.addView(video, vp);
-        TextView previewLabel = text("VIDEO PREVIEW", 10, 0xFF9BB8D7, true);
+        preview.addView(video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        TextView previewLabel = text("VIDEO BELUM DIPILIH", 12, 0xFF9BB8D7, true);
         previewLabel.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams labelLp = new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.WRAP_CONTENT, dp(28), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        labelLp.bottomMargin = dp(8);
-        preview.addView(previewLabel, labelLp);
-        LinearLayout.LayoutParams vpp = matchWrap();
-        vpp.height = dp(220); vpp.topMargin = dp(8);
-        root.addView(preview, vpp);
+        FrameLayout.LayoutParams previewLabelLp = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
+        preview.addView(previewLabel, previewLabelLp);
+        LinearLayout.LayoutParams previewLp = matchWrap();
+        previewLp.height = dp(220);
+        previewLp.topMargin = dp(10);
+        root.addView(preview, previewLp);
 
-        LinearLayout videoActions = new LinearLayout(this);
-        videoActions.setOrientation(LinearLayout.HORIZONTAL);
-        videoActions.setGravity(Gravity.CENTER);
-        Button chooseVideo = smallButton("＋ PILIH VIDEO");
+        Button chooseVideo = actionButton("＋  PILIH VIDEO", true);
         chooseVideo.setOnClickListener(v -> pick(PICK_VIDEO, "video/*"));
-        Button playVideo = smallButton("▶ PUTAR");
+        LinearLayout.LayoutParams chooseLp = matchWrap();
+        chooseLp.topMargin = dp(10);
+        root.addView(chooseVideo, chooseLp);
+
+        LinearLayout playback = new LinearLayout(this);
+        playback.setOrientation(LinearLayout.HORIZONTAL);
+        playback.setGravity(Gravity.CENTER);
+        Button playVideo = smallButton("▶  PUTAR");
         playVideo.setOnClickListener(v -> {
             if (videoUri != null) video.start(); else setStatus("Pilih video terlebih dahulu", false);
         });
-        Button pauseVideo = smallButton("Ⅱ JEDA");
+        Button pauseVideo = smallButton("Ⅱ  JEDA");
         pauseVideo.setOnClickListener(v -> video.pause());
-        videoActions.addView(chooseVideo, weightParams());
-        videoActions.addView(playVideo, weightParams());
-        videoActions.addView(pauseVideo, weightParams());
-        LinearLayout.LayoutParams vap = matchWrap(); vap.topMargin = dp(8);
-        root.addView(videoActions, vap);
+        playback.addView(playVideo, weightParams());
+        playback.addView(pauseVideo, weightParams());
+        LinearLayout.LayoutParams playbackLp = matchWrap();
+        playbackLp.topMargin = dp(7);
+        root.addView(playback, playbackLp);
 
-        section(root, "03", "MUSIC PLAYER", "Kontrol musik terpisah dari video");
+        // Platform configuration
+        LinearLayout platformPanel = panel();
+        platformPanel.setPadding(dp(14), dp(14), dp(14), dp(14));
+        TextView platformTitle = text("PLATFORM SIARAN", 14, WHITE, true);
+        platformPanel.addView(platformTitle, matchWrap());
+        TextView platformHint = text("Atur tujuan siaran dan RTMP melalui Pengaturan.", 11, 0xFF91A9C8, false);
+        LinearLayout.LayoutParams platformHintLp = matchWrap();
+        platformHintLp.topMargin = dp(4);
+        platformPanel.addView(platformHint, platformHintLp);
+        Button platformButton = actionButton("⚙  ATUR PLATFORM", false);
+        platformButton.setOnClickListener(v -> openSettings());
+        LinearLayout.LayoutParams platformButtonLp = matchWrap();
+        platformButtonLp.topMargin = dp(10);
+        platformPanel.addView(platformButton, platformButtonLp);
+        Button prepare = actionButton("PERSIAPAN LIVE  →", true);
+        prepare.setOnClickListener(v -> prepareLive());
+        LinearLayout.LayoutParams prepareLp = matchWrap();
+        prepareLp.topMargin = dp(8);
+        platformPanel.addView(prepare, prepareLp);
+        LinearLayout.LayoutParams platformPanelLp = matchWrap();
+        platformPanelLp.topMargin = dp(20);
+        root.addView(platformPanel, platformPanelLp);
+
+        // Separate music controls
         LinearLayout musicPanel = panel();
-        musicPanel.setOrientation(LinearLayout.VERTICAL);
-        musicPanel.setPadding(dp(12), dp(12), dp(12), dp(12));
+        musicPanel.setPadding(dp(14), dp(14), dp(14), dp(14));
+        TextView musicTitle = text("MUSIK LATAR", 14, WHITE, true);
+        musicPanel.addView(musicTitle, matchWrap());
+        TextView musicHint = text("Musik dikontrol terpisah dari video.", 11, 0xFF91A9C8, false);
+        LinearLayout.LayoutParams musicHintLp = matchWrap();
+        musicHintLp.topMargin = dp(3);
+        musicPanel.addView(musicHint, musicHintLp);
         Button chooseMusic = smallButton("♫  PILIH MUSIK");
         chooseMusic.setOnClickListener(v -> pick(PICK_MUSIC, "audio/*"));
-        musicPanel.addView(chooseMusic, matchWrap());
+        LinearLayout.LayoutParams chooseMusicLp = matchWrap();
+        chooseMusicLp.topMargin = dp(9);
+        musicPanel.addView(chooseMusic, chooseMusicLp);
         LinearLayout musicActions = new LinearLayout(this);
         musicActions.setOrientation(LinearLayout.HORIZONTAL);
-        Button playMusic = smallButton("▶ PUTAR");
+        Button playMusic = smallButton("▶  PUTAR");
         playMusic.setOnClickListener(v -> playMusic());
-        Button pauseMusic = smallButton("Ⅱ JEDA");
+        Button pauseMusic = smallButton("Ⅱ  JEDA");
         pauseMusic.setOnClickListener(v -> { if (music != null && music.isPlaying()) music.pause(); });
-        Button stopMusic = smallButton("■ MATIKAN");
+        Button stopMusic = smallButton("■  STOP");
         stopMusic.setOnClickListener(v -> stopMusic());
         musicActions.addView(playMusic, weightParams());
         musicActions.addView(pauseMusic, weightParams());
         musicActions.addView(stopMusic, weightParams());
-        LinearLayout.LayoutParams map = matchWrap(); map.topMargin = dp(8);
-        musicPanel.addView(musicActions, map);
-        LinearLayout.LayoutParams mp = matchWrap(); mp.topMargin = dp(8);
-        root.addView(musicPanel, mp);
+        LinearLayout.LayoutParams musicActionsLp = matchWrap();
+        musicActionsLp.topMargin = dp(7);
+        musicPanel.addView(musicActions, musicActionsLp);
+        LinearLayout.LayoutParams musicPanelLp = matchWrap();
+        musicPanelLp.topMargin = dp(12);
+        root.addView(musicPanel, musicPanelLp);
 
         TextView footer = text("MULTI LIVE STUDIO  •  PERSONAL EDITION", 10, 0xFF6F8AAE, true);
         footer.setGravity(Gravity.CENTER);
-        LinearLayout.LayoutParams fp = matchWrap(); fp.topMargin = dp(22);
-        root.addView(footer, fp);
+        LinearLayout.LayoutParams footerLp = matchWrap();
+        footerLp.topMargin = dp(20);
+        root.addView(footer, footerLp);
         setContentView(scroll);
     }
 
