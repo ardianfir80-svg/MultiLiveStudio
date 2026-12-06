@@ -196,7 +196,7 @@ public class RtmpBroadcastService extends Service {
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
-            .addAction(new Notification.Action.Builder(android.R.drawable.ic_media_stop, "Hentikan siaran", stop).build())
+            .addAction(new Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Hentikan siaran", stop).build())
             .build();
     }
 
