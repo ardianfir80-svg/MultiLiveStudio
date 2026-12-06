@@ -59,7 +59,7 @@ public class MainActivity extends ComponentActivity {
         youtubeSelected = prefs.getBoolean("youtube_selected", false);
         tiktokSelected = prefs.getBoolean("tiktok_selected", false);
         facebookSelected = prefs.getBoolean("facebook_selected", false);
-        buildScreen();
+        if (!requestDeviceUnlockIfEnabled()) buildScreen();
     }
 
     private void buildScreen() {
@@ -235,6 +235,10 @@ public class MainActivity extends ComponentActivity {
         Button integrations = actionButton("🔗  INTEGRASI PLATFORM", true);
         integrations.setOnClickListener(v -> openIntegrationSettings());
         menu.addView(integrations, matchWrap());
+        Button security = actionButton("KEAMANAN & PRIVASI", false);
+        security.setOnClickListener(v -> openSecuritySettings());
+        LinearLayout.LayoutParams securityLp = matchWrap(); securityLp.topMargin = dp(8);
+        menu.addView(security, securityLp);
         TextView hint = text("Pengaturan integrasi platform dan perangkat.", 11, 0xFF9BB8D7, false);
         LinearLayout.LayoutParams hintLp = matchWrap(); hintLp.topMargin = dp(8);
         menu.addView(hint, hintLp);
@@ -245,6 +249,63 @@ public class MainActivity extends ComponentActivity {
             .show();
     }
 
+    private void openSecuritySettings() {
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        boolean secureDevice = km != null && km.isDeviceSecure();
+        android.content.SharedPreferences prefs = getSharedPreferences("studio_settings", MODE_PRIVATE);
+        CheckBox lock = new CheckBox(this);
+        lock.setText("Kunci aplikasi dengan PIN, pola, atau biometrik perangkat");
+        lock.setTextColor(WHITE);
+        lock.setChecked(prefs.getBoolean("app_lock_enabled", false));
+        TextView details = text("Stream Key dienkripsi AES-GCM menggunakan Android Keystore. Cadangan Android dimatikan dan koneksi non-TLS diblokir.", 12, 0xFFB8CBE0, false);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(8), dp(4), dp(8), dp(4));
+        box.addView(details, matchWrap());
+        LinearLayout.LayoutParams lp = matchWrap(); lp.topMargin = dp(12);
+        box.addView(lock, lp);
+        new AlertDialog.Builder(this).setTitle("KEAMANAN & PRIVASI").setView(box)
+            .setPositiveButton("SIMPAN", (dialog, which) -> {
+                if (lock.isChecked() && !secureDevice) {
+                    new AlertDialog.Builder(this).setMessage("Aktifkan kunci layar PIN, pola, atau biometrik di pengaturan Android terlebih dahulu.")
+                        .setPositiveButton("OK", null).show();
+                    return;
+                }
+                prefs.edit().putBoolean("app_lock_enabled", lock.isChecked()).apply();
+                setStatus(lock.isChecked() ? "Kunci aplikasi aktif untuk pembukaan berikutnya" : "Kunci aplikasi nonaktif", true);
+            })
+            .setNeutralButton("HAPUS STREAM KEY", (dialog, which) -> {
+                new AlertDialog.Builder(this).setTitle("Hapus kredensial?")
+                    .setMessage("Semua alamat RTMP dan Stream Key yang tersimpan akan dihapus.")
+                    .setNegativeButton("BATAL", null)
+                    .setPositiveButton("HAPUS", (d, w) -> {
+                        getSharedPreferences("studio_rtmp_secure", MODE_PRIVATE).edit().clear().apply();
+                        setStatus("Semua kredensial RTMP dihapus", true);
+                    }).show();
+            })
+            .setNegativeButton("TUTUP", null).show();
+    }
+
+    private boolean requestDeviceUnlockIfEnabled() {
+        if (!getSharedPreferences("studio_settings", MODE_PRIVATE).getBoolean("app_lock_enabled", false)) return false;
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (km == null || !km.isDeviceSecure()) {
+            getSharedPreferences("studio_settings", MODE_PRIVATE).edit().putBoolean("app_lock_enabled", false).apply();
+            return false;
+        }
+        Intent intent = km.createConfirmDeviceCredentialIntent("Buka MULTI LIVE STUDIO", "Verifikasi identitas untuk melanjutkan");
+        if (intent == null) return false;
+        startActivityForResult(intent, 404);
+        return true;
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 404) {
+            if (resultCode == RESULT_OK) buildScreen();
+            else finish();
+        }
+    }
     private void openIntegrationSettings() {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
