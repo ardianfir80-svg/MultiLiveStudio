@@ -10,6 +10,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.IBinder;
 import android.widget.Button;
+import android.app.AlertDialog;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -110,7 +111,7 @@ public class BroadcastActivity extends ComponentActivity {
         root.addView(stop, new LinearLayout.LayoutParams(-1, -2));
 
         TextView note = new TextView(this);
-        note.setText("Satu encoder mengirim ke semua tujuan yang dipilih. Pastikan koneksi internet memiliki kapasitas upload memadai. Siaran dapat tetap berjalan saat aplikasi diminimalkan; gunakan notifikasi untuk menghentikannya. Gunakan RTMPS bila tersedia.");
+        note.setText("Saat Anda menekan MULAI, video kamera dan audio mikrofon akan dikirim ke semua server yang dipilih. Satu encoder digunakan untuk semua tujuan. Siaran tetap berjalan saat aplikasi diminimalkan; gunakan notifikasi untuk menghentikannya. Gunakan RTMPS bila tersedia.");
         note.setTextColor(0xFF9BB8D7);
         note.setTextSize(11);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
@@ -154,13 +155,19 @@ public class BroadcastActivity extends ComponentActivity {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQUEST_STREAM_PERMISSIONS);
             return;
         }
-        Intent intent = new Intent(this, RtmpBroadcastService.class);
-        intent.setAction(RtmpBroadcastService.ACTION_START);
-        intent.putStringArrayListExtra(RtmpBroadcastService.EXTRA_URLS, urls);
-        intent.putStringArrayListExtra(RtmpBroadcastService.EXTRA_LABELS, labels);
-        if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(this, intent);
-        else startService(intent);
-        updateStatus("Menyiapkan encoder dan menghubungkan semua tujuan...", false);
+        new AlertDialog.Builder(this)
+            .setTitle("KONFIRMASI SIARAN")
+            .setMessage("Video kamera dan audio mikrofon akan dikirim ke semua server RTMP yang Anda pilih. Siaran dapat berlanjut saat aplikasi diminimalkan sampai Anda menghentikannya melalui aplikasi atau notifikasi. Lanjutkan?")
+            .setNegativeButton("BATAL", null)
+            .setPositiveButton("MULAI SIARAN", (dialog, which) -> {
+                Intent intent = new Intent(this, RtmpBroadcastService.class);
+                intent.setAction(RtmpBroadcastService.ACTION_START);
+                intent.putStringArrayListExtra(RtmpBroadcastService.EXTRA_URLS, urls);
+                intent.putStringArrayListExtra(RtmpBroadcastService.EXTRA_LABELS, labels);
+                if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(this, intent);
+                else startService(intent);
+                updateStatus("Menyiapkan encoder dan menghubungkan semua tujuan...", false);
+            }).show();
     }
 
     private void switchCamera() {
