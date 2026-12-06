@@ -104,6 +104,8 @@ public class MainActivity extends Activity {
         preview.setBackground(round(Color.BLACK, 18, 0xFF234568, 1));
         preview.setClipToOutline(true);
         video = new VideoView(this);
+        // Ulangi video otomatis dari awal saat pemutaran mencapai akhir.
+        video.setOnCompletionListener(mp -> video.start());
         FrameLayout.LayoutParams vp = new FrameLayout.LayoutParams(
             FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER);
         preview.addView(video, vp);
