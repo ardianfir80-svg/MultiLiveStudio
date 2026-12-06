@@ -31,13 +31,15 @@
 - [ ] Buat aplikasi dan unggah AAB bertanda tangan.
 - [ ] Lengkapi email dukungan dan detail kontak.
 - [ ] Tambahkan ikon aplikasi Play Store 512 × 512 px, feature graphic 1024 × 500 px, dan screenshot perangkat asli.
-- [ ] Lengkapi App content, Data safety, content rating, dan target audience.
+- [ ] Lengkapi App content, Data safety, content rating, dan target audience berdasarkan worksheet awal di [PLAY_STORE_DATA_SAFETY_WORKSHEET.md](PLAY_STORE_DATA_SAFETY_WORKSHEET.md).
 - [ ] Jalankan internal/closed testing sesuai persyaratan akun.
 - [ ] Tinjau dan kirim rilis untuk pemeriksaan Google Play.
 
 ## Repository
 - Repository: https://github.com/ardianfir80-svg/MultiLiveStudio
-- Privacy policy: https://ardianfir80-svg.github.io/MultiLiveStudio/privacy.html
-- Terms: https://ardianfir80-svg.github.io/MultiLiveStudio/terms.html
+- Privacy policy (Indonesia): https://ardianfir80-svg.github.io/MultiLiveStudio/privacy-id.html
+- Privacy policy (English): https://ardianfir80-svg.github.io/MultiLiveStudio/privacy.html
+- Terms (Indonesia): https://ardianfir80-svg.github.io/MultiLiveStudio/terms-id.html
+- Terms (English): https://ardianfir80-svg.github.io/MultiLiveStudio/terms.html
 
 Catatan: repositori GitHub masih perlu diubah menjadi private secara manual oleh pemilik melalui Settings → General → Danger Zone → Change repository visibility. Jangan menaruh keystore atau password di dalam repository.
