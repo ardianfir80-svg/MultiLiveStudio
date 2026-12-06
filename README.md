@@ -49,7 +49,10 @@ APK terbaru tersedia pada halaman [GitHub Releases](https://github.com/ardianfir
 
 ## Kebijakan dan ketentuan
 
-- [Privacy Policy](privacy.html)
-- [Terms of Service](terms.html)
+- [Kebijakan Privasi (Bahasa Indonesia)](privacy-id.html)
+- [Privacy Policy (English)](privacy.html)
+- [Ketentuan Penggunaan (Bahasa Indonesia)](terms-id.html)
+- [Terms of Service (English)](terms.html)
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
 
 Dokumen kebijakan harus diperbarui jika fitur baru seperti iklan, analitik, akun cloud, integrasi platform, atau streaming diaktifkan.
