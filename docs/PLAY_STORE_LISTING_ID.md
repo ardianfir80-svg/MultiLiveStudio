@@ -33,8 +33,7 @@ Video Players & Editors
 
 ## Catatan sebelum listing dipublikasikan
 - Tambahkan email dukungan yang benar dan dapat dihubungi.
-- Siapkan ikon aplikasi 512 × 512 px.
-- Siapkan feature graphic 1024 × 500 px.
+- Ikon aplikasi 512 × 512 px dan feature graphic 1024 × 500 px dibuat dari SVG di `store-assets/source/` dan dirender oleh workflow CI sebagai artifact `MultiLiveStudio-PLAY-STORE-ASSETS-vN`.
 - Ambil screenshot asli dari aplikasi yang sudah diuji di perangkat.
 - Lengkapi Data safety berdasarkan SDK dan perilaku APK final.
 - Lengkapi content rating dan target audiens.
