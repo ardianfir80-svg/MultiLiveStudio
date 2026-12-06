@@ -225,39 +225,47 @@ public class MainActivity extends Activity {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(8), dp(4), dp(8), dp(4));
-        TextView heading = text("INTEGRASI PLATFORM", 13, BLUE, true);
-        content.addView(heading, matchWrap());
-        youtube = platformCheck("▶", "YouTube", "Pilih platform");
-        tiktok = platformCheck("♪", "TikTok", "Pilih platform");
-        facebook = platformCheck("f", "Facebook", "Pilih platform");
-        youtube.setChecked(youtubeSelected);
-        tiktok.setChecked(tiktokSelected);
-        facebook.setChecked(facebookSelected);
-        content.addView(youtube, matchWrap());
-        content.addView(tiktok, matchWrap());
-        content.addView(facebook, matchWrap());
-        TextView note = text("Pilih platform, lalu isi RTMP Server dan Stream Key dari dashboard resmi platform. Data Stream Key disimpan terenkripsi di perangkat.", 11, 0xFFFFC477, false);
-        LinearLayout.LayoutParams np = matchWrap(); np.topMargin = dp(10);
-        content.addView(note, np);
+
+        TextView intro = text("Pilih platform, lalu tekan LOGIN. Aplikasi akan membuka halaman resmi untuk masuk ke akun Anda.", 12, 0xFFB8CBE0, false);
+        content.addView(intro, matchWrap());
+
+        addPlatformLoginButton(content, "▶", "LOGIN YOUTUBE", "https://studio.youtube.com/");
+        addPlatformLoginButton(content, "♪", "LOGIN TIKTOK", "https://www.tiktok.com/live/creator-center");
+        addPlatformLoginButton(content, "f", "LOGIN FACEBOOK", "https://www.facebook.com/live/producer/");
+
+        TextView divider = text("SETELAH LOGIN", 12, BLUE, true);
+        LinearLayout.LayoutParams dividerLp = matchWrap();
+        dividerLp.topMargin = dp(14);
+        content.addView(divider, dividerLp);
+        TextView guide = text("Kembali ke Multi Live Studio, lalu atur alamat RTMP dan Stream Key dari dashboard platform jika ingin memakai siaran RTMP. Login di browser belum otomatis menghubungkan akun ke aplikasi.", 11, 0xFFFFC477, false);
+        LinearLayout.LayoutParams guideLp = matchWrap();
+        guideLp.topMargin = dp(6);
+        content.addView(guide, guideLp);
+
         addRtmpConfigButton(content, "ATUR RTMP YOUTUBE", "youtube");
         addRtmpConfigButton(content, "ATUR RTMP TIKTOK", "tiktok");
         addRtmpConfigButton(content, "ATUR RTMP FACEBOOK", "facebook");
+
         new AlertDialog.Builder(this)
-            .setTitle("PENGATURAN  ⚙")
+            .setTitle("LOGIN PLATFORM")
             .setView(content)
-            .setPositiveButton("SIMPAN", (d, w) -> {
-                youtubeSelected = youtube.isChecked();
-                tiktokSelected = tiktok.isChecked();
-                facebookSelected = facebook.isChecked();
-                getSharedPreferences("studio_settings", MODE_PRIVATE).edit()
-                    .putBoolean("youtube_selected", youtubeSelected)
-                    .putBoolean("tiktok_selected", tiktokSelected)
-                    .putBoolean("facebook_selected", facebookSelected)
-                    .apply();
-                setStatus("Pilihan platform disimpan", true);
-            })
             .setNegativeButton("TUTUP", (d, w) -> d.dismiss())
             .show();
+    }
+
+    private void addPlatformLoginButton(LinearLayout parent, String symbol, String label, String url) {
+        Button button = actionButton(symbol + "   " + label + "  ↗", true);
+        button.setOnClickListener(v -> {
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+                startActivity(intent);
+            } catch (Exception e) {
+                setStatus("Tidak dapat membuka halaman login", false);
+            }
+        });
+        LinearLayout.LayoutParams lp = matchWrap();
+        lp.topMargin = dp(9);
+        parent.addView(button, lp);
     }
 
     private void addRtmpConfigButton(LinearLayout parent, String label, String platform) {
