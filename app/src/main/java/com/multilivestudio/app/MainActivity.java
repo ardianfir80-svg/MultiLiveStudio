@@ -453,14 +453,27 @@ public class MainActivity extends ComponentActivity {
         LinearLayout menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
         menu.setPadding(dp(8), dp(4), dp(8), dp(4));
-        Button integrations = actionButton("🔗  PILIHAN PLATFORM & RTMP", true);
+        GridLayout settingsGrid = new GridLayout(this);
+        settingsGrid.setColumnCount(2);
+        Button integrations = actionButton("🔗\\nPLATFORM & RTMP", true);
         integrations.setOnClickListener(v -> openIntegrationSettings());
-        menu.addView(integrations, matchWrap());
-        Button security = actionButton("KEAMANAN & PRIVASI", false);
+        Button security = actionButton("🛡\\nKEAMANAN", false);
         security.setOnClickListener(v -> openSecuritySettings());
-        LinearLayout.LayoutParams securityLp = matchWrap(); securityLp.topMargin = dp(8);
-        menu.addView(security, securityLp);
-        TextView hint = text("Pengaturan tujuan siaran manual dan keamanan perangkat.", 11, 0xFF9BB8D7, false);
+        Button[] settingsButtons = {integrations, security};
+        for (int i = 0; i < settingsButtons.length; i++) {
+            Button item = settingsButtons[i];
+            item.setTextSize(12);
+            item.setAllCaps(false);
+            item.setMinHeight(dp(68));
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                GridLayout.spec(0), GridLayout.spec(i, 1f));
+            lp.width = 0;
+            lp.height = dp(68);
+            lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+            settingsGrid.addView(item, lp);
+        }
+        menu.addView(settingsGrid, matchWrap());
+        TextView hint = text("Pilih tujuan siaran manual atau atur keamanan perangkat.", 11, 0xFF9BB8D7, false);
         LinearLayout.LayoutParams hintLp = matchWrap(); hintLp.topMargin = dp(8);
         menu.addView(hint, hintLp);
         new AlertDialog.Builder(this)
@@ -563,10 +576,21 @@ public class MainActivity extends ComponentActivity {
         tt.setChecked(tiktokSelected);
         fb.setChecked(facebookSelected);
         ig.setChecked(instagramSelected);
-        content.addView(yt, matchWrap());
-        content.addView(tt, matchWrap());
-        content.addView(fb, matchWrap());
-        content.addView(ig, matchWrap());
+        GridLayout platformGrid = new GridLayout(this);
+        platformGrid.setColumnCount(2);
+        CheckBox[] platformChecks = {yt, tt, fb, ig};
+        for (int i = 0; i < platformChecks.length; i++) {
+            CheckBox item = platformChecks[i];
+            GridLayout.LayoutParams platformLp = new GridLayout.LayoutParams(
+                GridLayout.spec(i / 2), GridLayout.spec(i % 2, 1f));
+            platformLp.width = 0;
+            platformLp.height = dp(54);
+            platformLp.setMargins(dp(3), dp(2), dp(3), dp(2));
+            platformGrid.addView(item, platformLp);
+        }
+        LinearLayout.LayoutParams platformGridLp = matchWrap();
+        platformGridLp.topMargin = dp(8);
+        content.addView(platformGrid, platformGridLp);
 
         Button savePlatforms = actionButton("SIMPAN PILIHAN PLATFORM", true);
         LinearLayout.LayoutParams savePlatformsLp = matchWrap();
