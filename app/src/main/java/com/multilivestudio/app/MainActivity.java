@@ -11,6 +11,12 @@ import android.net.Uri;
 import android.media.MediaPlayer;
 import android.view.*;
 import android.widget.*;
+import android.util.Base64;
+import java.security.KeyStore;
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
 
 public class MainActivity extends Activity {
     private static final int PICK_VIDEO = 101;
@@ -203,9 +209,12 @@ public class MainActivity extends Activity {
         content.addView(youtube, matchWrap());
         content.addView(tiktok, matchWrap());
         content.addView(facebook, matchWrap());
-        TextView note = text("Status koneksi: belum dihubungkan. Pengaturan akun dan integrasi resmi akan disiapkan di menu ini.", 11, 0xFFFFC477, false);
+        TextView note = text("Pilih platform, lalu isi RTMP Server dan Stream Key dari dashboard resmi platform. Data Stream Key disimpan terenkripsi di perangkat.", 11, 0xFFFFC477, false);
         LinearLayout.LayoutParams np = matchWrap(); np.topMargin = dp(10);
         content.addView(note, np);
+        addRtmpConfigButton(content, "ATUR RTMP YOUTUBE", "youtube");
+        addRtmpConfigButton(content, "ATUR RTMP TIKTOK", "tiktok");
+        addRtmpConfigButton(content, "ATUR RTMP FACEBOOK", "facebook");
         new AlertDialog.Builder(this)
             .setTitle("PENGATURAN  ⚙")
             .setView(content)
@@ -222,6 +231,112 @@ public class MainActivity extends Activity {
             })
             .setNegativeButton("TUTUP", (d, w) -> d.dismiss())
             .show();
+    }
+
+    private void addRtmpConfigButton(LinearLayout parent, String label, String platform) {
+        Button button = smallButton("⚙  " + label);
+        button.setOnClickListener(v -> openRtmpConfigDialog(platform));
+        LinearLayout.LayoutParams lp = matchWrap();
+        lp.topMargin = dp(7);
+        parent.addView(button, lp);
+    }
+
+    private void openRtmpConfigDialog(String platform) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(8), dp(4), dp(8), dp(4));
+        TextView info = text("Masukkan alamat RTMP dan Stream Key dari menu Live platform. Jangan bagikan Stream Key kepada siapa pun.", 11, 0xFF9BB8D7, false);
+        form.addView(info, matchWrap());
+        EditText server = new EditText(this);
+        server.setSingleLine(true);
+        server.setHint("RTMP Server URL (rtmp:// atau rtmps://)");
+        server.setTextColor(WHITE);
+        server.setHintTextColor(0xFF8CA5C4);
+        server.setText(readSecure(platform + "_server"));
+        form.addView(server, matchWrap());
+        EditText key = new EditText(this);
+        key.setSingleLine(true);
+        key.setHint("Stream Key");
+        key.setTextColor(WHITE);
+        key.setHintTextColor(0xFF8CA5C4);
+        key.setInputType( android.text.InputType.TYPE_CLASS_TEXT | android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        key.setText(readSecure(platform + "_key"));
+        form.addView(key, matchWrap());
+        new AlertDialog.Builder(this)
+            .setTitle("RTMP " + platform.toUpperCase())
+            .setView(form)
+            .setPositiveButton("SIMPAN", (d, w) -> {
+                String url = server.getText().toString().trim();
+                String streamKey = key.getText().toString().trim();
+                if (!(url.startsWith("rtmp://") || url.startsWith("rtmps://")) || streamKey.isEmpty()) {
+                    new AlertDialog.Builder(this)
+                        .setMessage("URL harus diawali rtmp:// atau rtmps:// dan Stream Key tidak boleh kosong.")
+                        .setPositiveButton("OK", null).show();
+                    return;
+                }
+                if (writeSecure(platform + "_server", url) && writeSecure(platform + "_key", streamKey)) {
+                    setStatus("Konfigurasi RTMP " + platform.toUpperCase() + " tersimpan aman", true);
+                    new AlertDialog.Builder(this)
+                        .setMessage("Konfigurasi RTMP tersimpan terenkripsi di perangkat. Pengiriman siaran belum aktif; mesin streaming RTMP akan dihubungkan pada tahap berikutnya.")
+                        .setPositiveButton("MENGERTI", null).show();
+                } else {
+                    setStatus("Gagal menyimpan konfigurasi RTMP", false);
+                }
+            })
+            .setNegativeButton("BATAL", null)
+            .show();
+    }
+
+    private SecretKey getOrCreateStorageKey() throws Exception {
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        String alias = "MultiLiveStudioRtmpKey";
+        if (ks.containsAlias(alias)) {
+            return ((KeyStore.SecretKeyEntry) ks.getEntry(alias, null)).getSecretKey();
+        }
+        KeyGenerator generator = KeyGenerator.getInstance("AES", "AndroidKeyStore");
+        android.security.keystore.KeyGenParameterSpec spec =
+            new android.security.keystore.KeyGenParameterSpec.Builder(alias,
+                android.security.keystore.KeyProperties.PURPOSE_ENCRYPT |
+                android.security.keystore.KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
+                .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                .setRandomizedEncryptionRequired(true)
+                .build();
+        generator.init(spec);
+        return generator.generateKey();
+    }
+
+    private boolean writeSecure(String name, String value) {
+        try {
+            byte[] iv = new byte[12];
+            new java.security.SecureRandom().nextBytes(iv);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.ENCRYPT_MODE, getOrCreateStorageKey(), new GCMParameterSpec(128, iv));
+            byte[] encrypted = cipher.doFinal(value.getBytes("UTF-8"));
+            String stored = Base64.encodeToString(iv, Base64.NO_WRAP) + ":" +
+                Base64.encodeToString(encrypted, Base64.NO_WRAP);
+            getSharedPreferences("studio_rtmp_secure", MODE_PRIVATE).edit().putString(name, stored).apply();
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private String readSecure(String name) {
+        try {
+            String stored = getSharedPreferences("studio_rtmp_secure", MODE_PRIVATE).getString(name, "");
+            if (stored.isEmpty()) return "";
+            String[] parts = stored.split(":", 2);
+            if (parts.length != 2) return "";
+            byte[] iv = Base64.decode(parts[0], Base64.NO_WRAP);
+            byte[] encrypted = Base64.decode(parts[1], Base64.NO_WRAP);
+            Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
+            cipher.init(Cipher.DECRYPT_MODE, getOrCreateStorageKey(), new GCMParameterSpec(128, iv));
+            return new String(cipher.doFinal(encrypted), "UTF-8");
+        } catch (Exception e) {
+            return "";
+        }
     }
 
     private void prepareLive() {
