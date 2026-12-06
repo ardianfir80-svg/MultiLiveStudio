@@ -7,12 +7,12 @@ def appVersionName = "1.0." + appVersionCode
 
 android {
     namespace 'com.multilivestudio.app'
-    compileSdk 35
+    compileSdk 36
 
     defaultConfig {
         applicationId 'com.multilivestudio.app'
         minSdk 23
-        targetSdk 35
+        targetSdk 36
         versionCode appVersionCode
         versionName appVersionName
     }
