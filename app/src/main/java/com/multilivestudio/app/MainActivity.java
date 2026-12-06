@@ -50,6 +50,12 @@ public class MainActivity extends ComponentActivity {
     private ImageView imagePreview;
     private PreviewView cameraPreview;
     private Uri musicUri;
+    private android.media.MediaPlayer videoPlayer;
+    private int videoVolume = 100, musicVolume = 80;
+    private boolean videoMuted = false, musicMuted = false;
+    private TextView videoVolumeValue, musicVolumeValue;
+    private SeekBar videoVolumeBar, musicVolumeBar;
+    private Button videoMuteButton, musicMuteButton;
     private TextView status, previewPlaceholder;
     private LinearLayout quickVideoItems;
     private TextView quickVideoHint;
@@ -70,6 +76,10 @@ public class MainActivity extends ComponentActivity {
         getWindow().setStatusBarColor(Color.rgb(4, 10, 22));
         getWindow().setNavigationBarColor(Color.rgb(4, 10, 22));
         android.content.SharedPreferences prefs = getSharedPreferences("studio_settings", MODE_PRIVATE);
+        videoVolume = prefs.getInt("video_volume", 100);
+        musicVolume = prefs.getInt("music_volume", 80);
+        videoMuted = prefs.getBoolean("video_muted", false);
+        musicMuted = prefs.getBoolean("music_muted", false);
         youtubeSelected = prefs.getBoolean("youtube_selected", false);
         tiktokSelected = prefs.getBoolean("tiktok_selected", false);
         facebookSelected = prefs.getBoolean("facebook_selected", false);
@@ -238,6 +248,37 @@ public class MainActivity extends ComponentActivity {
         playbackLp.topMargin = dp(7);
         root.addView(playback, playbackLp);
 
+        LinearLayout videoAudioPanel = panel();
+        videoAudioPanel.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout videoAudioHeader = new LinearLayout(this);
+        videoAudioHeader.setGravity(Gravity.CENTER_VERTICAL);
+        videoAudioHeader.addView(text("VOLUME VIDEO", 12, WHITE, true), new LinearLayout.LayoutParams(0, -2, 1));
+        videoVolumeValue = text(videoMuted ? "MUTE" : videoVolume + "%", 12, 0xFF91DFFF, true);
+        videoAudioHeader.addView(videoVolumeValue);
+        videoAudioPanel.addView(videoAudioHeader, matchWrap());
+        LinearLayout videoAudioControls = new LinearLayout(this);
+        videoAudioControls.setGravity(Gravity.CENTER_VERTICAL);
+        videoMuteButton = smallButton(videoMuted ? "UNMUTE" : "MUTE");
+        videoMuteButton.setOnClickListener(v -> {
+            videoMuted = !videoMuted; saveAudioPreferences(); applyVideoVolume(); updateVideoVolumeUi();
+        });
+        videoVolumeBar = new SeekBar(this);
+        videoVolumeBar.setMax(100); videoVolumeBar.setProgress(videoVolume); videoVolumeBar.setEnabled(!videoMuted);
+        videoVolumeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                if (!fromUser) return;
+                videoVolume = value; videoMuted = false; saveAudioPreferences(); applyVideoVolume(); updateVideoVolumeUi();
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        videoAudioControls.addView(videoMuteButton, new LinearLayout.LayoutParams(dp(88), dp(44)));
+        LinearLayout.LayoutParams videoSeekLp = new LinearLayout.LayoutParams(0, -2, 1);
+        videoSeekLp.leftMargin = dp(8); videoAudioControls.addView(videoVolumeBar, videoSeekLp);
+        videoAudioPanel.addView(videoAudioControls, matchWrap());
+        LinearLayout.LayoutParams videoAudioLp = matchWrap(); videoAudioLp.topMargin = dp(6);
+        root.addView(videoAudioPanel, videoAudioLp);
+
         // Separate music controls
         LinearLayout musicPanel = panel();
         musicPanel.setPadding(dp(14), dp(14), dp(14), dp(14));
@@ -266,6 +307,36 @@ public class MainActivity extends ComponentActivity {
         LinearLayout.LayoutParams musicActionsLp = matchWrap();
         musicActionsLp.topMargin = dp(7);
         musicPanel.addView(musicActions, musicActionsLp);
+
+        LinearLayout musicVolumeHeader = new LinearLayout(this);
+        musicVolumeHeader.setGravity(Gravity.CENTER_VERTICAL);
+        musicVolumeHeader.addView(text("VOLUME MUSIK", 12, WHITE, true), new LinearLayout.LayoutParams(0, -2, 1));
+        musicVolumeValue = text(musicMuted ? "MUTE" : musicVolume + "%", 12, 0xFF91DFFF, true);
+        musicVolumeHeader.addView(musicVolumeValue);
+        LinearLayout.LayoutParams musicHeaderLp = matchWrap(); musicHeaderLp.topMargin = dp(12);
+        musicPanel.addView(musicVolumeHeader, musicHeaderLp);
+        LinearLayout musicVolumeControls = new LinearLayout(this);
+        musicVolumeControls.setGravity(Gravity.CENTER_VERTICAL);
+        musicMuteButton = smallButton(musicMuted ? "UNMUTE" : "MUTE");
+        musicMuteButton.setOnClickListener(v -> {
+            musicMuted = !musicMuted; saveAudioPreferences(); applyMusicVolume(); updateMusicVolumeUi();
+        });
+        musicVolumeBar = new SeekBar(this);
+        musicVolumeBar.setMax(100); musicVolumeBar.setProgress(musicVolume); musicVolumeBar.setEnabled(!musicMuted);
+        musicVolumeBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                if (!fromUser) return;
+                musicVolume = value; musicMuted = false; saveAudioPreferences(); applyMusicVolume(); updateMusicVolumeUi();
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        musicVolumeControls.addView(musicMuteButton, new LinearLayout.LayoutParams(dp(88), dp(44)));
+        LinearLayout.LayoutParams musicSeekLp = new LinearLayout.LayoutParams(0, -2, 1);
+        musicSeekLp.leftMargin = dp(8); musicVolumeControls.addView(musicVolumeBar, musicSeekLp);
+        LinearLayout.LayoutParams musicControlsLp = matchWrap(); musicControlsLp.topMargin = dp(3);
+        musicPanel.addView(musicVolumeControls, musicControlsLp);
+
         LinearLayout.LayoutParams musicPanelLp = matchWrap();
         musicPanelLp.topMargin = dp(12);
         root.addView(musicPanel, musicPanelLp);
@@ -965,10 +1036,10 @@ public class MainActivity extends ComponentActivity {
         if (type == MEDIA_VIDEO) {
             videoUri = uri; imagePreview.setVisibility(View.GONE); video.setVisibility(View.VISIBLE);
             previewPlaceholder.setVisibility(View.GONE); video.setVideoURI(uri);
-            video.setOnPreparedListener(mp -> { mp.setLooping(true); video.start(); });
+            video.setOnPreparedListener(mp -> { videoPlayer = mp; mp.setLooping(true); applyVideoVolume(); video.start(); });
             setStatus("Video dipilih dari library perangkat", true);
         } else if (type == MEDIA_IMAGE) {
-            video.pause(); video.setVisibility(View.GONE); imagePreview.setVisibility(View.VISIBLE);
+            video.pause(); videoPlayer = null; video.setVisibility(View.GONE); imagePreview.setVisibility(View.VISIBLE);
             imagePreview.setImageURI(uri); previewPlaceholder.setVisibility(View.GONE);
             setStatus("Gambar dibuka dari penyimpanan perangkat", true);
         } else {
@@ -986,7 +1057,7 @@ public class MainActivity extends ComponentActivity {
         if (checkSelfPermission("android.permission.CAMERA") != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{"android.permission.CAMERA"}, REQ_CAMERA); return;
         }
-        video.pause(); video.setVisibility(View.GONE); imagePreview.setVisibility(View.GONE);
+        video.pause(); videoPlayer = null; video.setVisibility(View.GONE); imagePreview.setVisibility(View.GONE);
         cameraPreview.setVisibility(View.VISIBLE); previewPlaceholder.setVisibility(View.GONE);
         bindCamera();
     }
@@ -1038,6 +1109,43 @@ public class MainActivity extends ComponentActivity {
         }
     }
 
+    private void saveAudioPreferences() {
+        getSharedPreferences("studio_settings", MODE_PRIVATE).edit()
+            .putInt("video_volume", videoVolume).putInt("music_volume", musicVolume)
+            .putBoolean("video_muted", videoMuted).putBoolean("music_muted", musicMuted).apply();
+    }
+
+    private void applyVideoVolume() {
+        if (videoPlayer != null) {
+            float value = videoMuted ? 0f : videoVolume / 100f;
+            try { videoPlayer.setVolume(value, value); } catch (IllegalStateException ignored) { }
+        }
+    }
+
+    private void updateVideoVolumeUi() {
+        if (videoVolumeValue != null) videoVolumeValue.setText(videoMuted ? "MUTE" : videoVolume + "%");
+        if (videoMuteButton != null) videoMuteButton.setText(videoMuted ? "UNMUTE" : "MUTE");
+        if (videoVolumeBar != null) {
+            videoVolumeBar.setEnabled(!videoMuted);
+            if (videoVolumeBar.getProgress() != videoVolume) videoVolumeBar.setProgress(videoVolume);
+        }
+    }
+
+    private void applyMusicVolume() {
+        Intent command = new Intent(this, PlaybackService.class).setAction(PlaybackService.ACTION_SET_VOLUME);
+        command.putExtra(PlaybackService.EXTRA_VOLUME, musicMuted ? 0f : musicVolume / 100f);
+        startService(command);
+    }
+
+    private void updateMusicVolumeUi() {
+        if (musicVolumeValue != null) musicVolumeValue.setText(musicMuted ? "MUTE" : musicVolume + "%");
+        if (musicMuteButton != null) musicMuteButton.setText(musicMuted ? "UNMUTE" : "MUTE");
+        if (musicVolumeBar != null) {
+            musicVolumeBar.setEnabled(!musicMuted);
+            if (musicVolumeBar.getProgress() != musicVolume) musicVolumeBar.setProgress(musicVolume);
+        }
+    }
+
     private void playMusic() {
         if (musicUri == null) { setStatus("Pilih musik terlebih dahulu", false); return; }
         if (Build.VERSION.SDK_INT >= 33 &&
@@ -1054,6 +1162,7 @@ public class MainActivity extends ComponentActivity {
         Intent playback = new Intent(this, PlaybackService.class);
         playback.setAction(PlaybackService.ACTION_PLAY);
         playback.putExtra(PlaybackService.EXTRA_URI, musicUri.toString());
+        playback.putExtra(PlaybackService.EXTRA_VOLUME, musicMuted ? 0f : musicVolume / 100f);
         if (Build.VERSION.SDK_INT >= 26) startForegroundService(playback); else startService(playback);
         setStatus("Musik berjalan di latar belakang", true);
     }
