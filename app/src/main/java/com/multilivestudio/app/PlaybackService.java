@@ -14,6 +14,9 @@ public class PlaybackService extends Service {
     public static final String ACTION_PLAY = "com.multilivestudio.app.PLAY";
     public static final String ACTION_PAUSE = "com.multilivestudio.app.PAUSE";
     public static final String ACTION_STOP = "com.multilivestudio.app.STOP";
+    public static final String ACTION_SET_VOLUME = "com.multilivestudio.app.SET_VOLUME";
+    public static final String EXTRA_VOLUME = "media_volume";
+    private float volume = 0.8f;
     public static final String EXTRA_URI = "media_uri";
     private MediaPlayer player;
     private String currentTitle = "Musik MULTI LIVE STUDIO";
@@ -28,8 +31,12 @@ public class PlaybackService extends Service {
         String action = intent.getAction();
         if (ACTION_PLAY.equals(action)) {
             String raw = intent.getStringExtra(EXTRA_URI);
+            if (intent.hasExtra(EXTRA_VOLUME)) volume = clampVolume(intent.getFloatExtra(EXTRA_VOLUME, volume));
             if (raw != null) startPlayback(Uri.parse(raw));
             else if (player != null && !player.isPlaying()) { player.start(); updateNotification(); }
+        } else if (ACTION_SET_VOLUME.equals(action)) {
+            volume = clampVolume(intent.getFloatExtra(EXTRA_VOLUME, volume));
+            applyVolume();
         } else if (ACTION_PAUSE.equals(action)) {
             if (player != null && player.isPlaying()) player.pause();
             updateNotification();
@@ -51,6 +58,7 @@ public class PlaybackService extends Service {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             player.setDataSource(this, uri);
             player.setOnPreparedListener(mp -> {
+                applyVolume();
                 mp.start();
                 startForeground(NOTIFICATION_ID, buildNotification());
             });
@@ -72,6 +80,14 @@ public class PlaybackService extends Service {
             stopPlayback();
             stopForeground(true);
             stopSelf();
+        }
+    }
+
+    private float clampVolume(float value) { return Math.max(0f, Math.min(1f, value)); }
+
+    private void applyVolume() {
+        if (player != null) {
+            try { player.setVolume(volume, volume); } catch (IllegalStateException ignored) { }
         }
     }
 
