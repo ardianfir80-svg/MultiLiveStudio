@@ -228,9 +228,12 @@ public class MainActivity extends ComponentActivity {
         choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(audioButton, choiceLp);
         choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(cameraButton, choiceLp);
         choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(switchCameraButton, choiceLp);
-        Button broadcastButton = smallButton("●  MULAI SIARAN RTMP MANUAL");
+        Button broadcastButton = smallButton("●  LIVE KAMERA / RTMP MANUAL");
         broadcastButton.setOnClickListener(v -> launchBroadcast());
         choiceLp = matchWrap(); choiceLp.topMargin = dp(8); playerChoices.addView(broadcastButton, choiceLp);
+        Button gameLiveButton = actionButton("🎮  MULAI LIVE GAME / APLIKASI", true);
+        gameLiveButton.setOnClickListener(v -> launchScreenBroadcast());
+        choiceLp = matchWrap(); choiceLp.topMargin = dp(7); playerChoices.addView(gameLiveButton, choiceLp);
         LinearLayout.LayoutParams choicesLp = matchWrap(); choicesLp.topMargin = dp(10);
         root.addView(playerChoices, choicesLp);
 
@@ -390,6 +393,41 @@ public class MainActivity extends ComponentActivity {
         Intent intent = new Intent(this, BroadcastActivity.class);
         intent.putStringArrayListExtra(BroadcastActivity.EXTRA_URLS, urls);
         intent.putStringArrayListExtra(BroadcastActivity.EXTRA_LABELS, labels);
+        startActivity(intent);
+    }
+
+    private void launchScreenBroadcast() {
+        ArrayList<String> platforms = new ArrayList<>();
+        if (youtubeSelected) platforms.add("youtube");
+        if (tiktokSelected) platforms.add("tiktok");
+        if (facebookSelected) platforms.add("facebook");
+        if (instagramSelected) platforms.add("instagram");
+        if (platforms.isEmpty()) {
+            new AlertDialog.Builder(this)
+                .setMessage("Pilih platform dan simpan URL RTMP serta Stream Key melalui Pengaturan terlebih dahulu.")
+                .setPositiveButton("BUKA PENGATURAN", (d, w) -> openSettings())
+                .setNegativeButton("BATAL", null).show();
+            return;
+        }
+        ArrayList<String> urls = new ArrayList<>();
+        ArrayList<String> labels = new ArrayList<>();
+        for (String platform : platforms) {
+            String server = readSecure(platform + "_server");
+            String key = readSecure(platform + "_key");
+            String endpoint = server.isEmpty() || key.isEmpty() ? null : RtmpEndpoint.buildEndpoint(server, key);
+            if (endpoint == null) {
+                new AlertDialog.Builder(this)
+                    .setMessage("Konfigurasi RTMP " + platform.toUpperCase() + " belum lengkap atau tidak valid.")
+                    .setPositiveButton("ATUR SEKARANG", (d, w) -> openRtmpConfigDialog(platform))
+                    .setNegativeButton("BATAL", null).show();
+                return;
+            }
+            urls.add(endpoint);
+            labels.add(platform);
+        }
+        Intent intent = new Intent(this, ScreenBroadcastActivity.class);
+        intent.putStringArrayListExtra(ScreenBroadcastActivity.EXTRA_URLS, urls);
+        intent.putStringArrayListExtra(ScreenBroadcastActivity.EXTRA_LABELS, labels);
         startActivity(intent);
     }
 
