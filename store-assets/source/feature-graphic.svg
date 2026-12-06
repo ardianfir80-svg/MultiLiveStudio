@@ -14,7 +14,7 @@
 <text x="0" y="254" font-family="Arial, sans-serif" font-size="20" fill="#B8D2E8">Kelola media lokal, pratinjau kamera, musik latar,</text>
 <text x="0" y="286" font-family="Arial, sans-serif" font-size="20" fill="#B8D2E8">dan siaran manual RTMP/RTMPS multi-destination.</text>
 <rect x="0" y="330" width="290" height="46" rx="23" fill="#0C3557" stroke="#27BFFF" stroke-width="2"/>
-<text x="145" y="360" font-family="Arial, sans-serif" font-size="17" font-weight="700" fill="#FFF" text-anchor="middle">API PLATFORM BELUM AKTIF</text>
+<text x="145" y="360" font-family="Arial, sans-serif" font-size="14" font-weight="700" fill="#FFF" text-anchor="middle">RTMP MANUAL • MULTI DESTINATION</text>
 </g>
 <g transform="translate(720 90)">
 <rect x="0" y="0" width="220" height="340" rx="34" fill="#071426" stroke="#32C9FF" stroke-width="5"/>
