@@ -21,9 +21,10 @@ FITUR YANG TERSEDIA
 - Pengaturan perangkat dan opsi kunci aplikasi menggunakan keamanan layar perangkat.
 - Penyimpanan lokal alamat RTMP dan Stream Key dengan enkripsi Android Keystore.
 - Siaran manual RTMP/RTMPS ke beberapa tujuan yang dipilih pengguna secara bersamaan.
+- Siaran dapat tetap berjalan saat aplikasi diminimalkan melalui foreground service dan notifikasi kontrol.
 
 INFORMASI PENTING
-Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dimasukkan pengguna. Build ini belum memiliki integrasi akun atau API resmi YouTube, TikTok, dan Facebook. Untuk menjaga sesi siaran, layar siaran harus tetap aktif pada versi ini.
+Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dimasukkan pengguna. Build ini belum memiliki integrasi akun atau API resmi YouTube, TikTok, dan Facebook. Siaran latar belakang menggunakan notifikasi layanan; izin notifikasi membantu menampilkan kontrol berhenti.
 
 Privasi media: akses galeri dan kamera hanya digunakan setelah izin Android diberikan. Media pilihan diproses untuk pratinjau atau pemutaran lokal.
 
