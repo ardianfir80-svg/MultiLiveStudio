@@ -324,14 +324,14 @@ public class MainActivity extends ComponentActivity {
         LinearLayout menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
         menu.setPadding(dp(8), dp(4), dp(8), dp(4));
-        Button integrations = actionButton("🔗  INTEGRASI PLATFORM", true);
+        Button integrations = actionButton("🔗  PILIHAN PLATFORM & RTMP", true);
         integrations.setOnClickListener(v -> openIntegrationSettings());
         menu.addView(integrations, matchWrap());
         Button security = actionButton("KEAMANAN & PRIVASI", false);
         security.setOnClickListener(v -> openSecuritySettings());
         LinearLayout.LayoutParams securityLp = matchWrap(); securityLp.topMargin = dp(8);
         menu.addView(security, securityLp);
-        TextView hint = text("Pengaturan integrasi platform dan perangkat.", 11, 0xFF9BB8D7, false);
+        TextView hint = text("Pengaturan tujuan siaran manual dan keamanan perangkat.", 11, 0xFF9BB8D7, false);
         LinearLayout.LayoutParams hintLp = matchWrap(); hintLp.topMargin = dp(8);
         menu.addView(hint, hintLp);
         new AlertDialog.Builder(this)
@@ -423,7 +423,7 @@ public class MainActivity extends ComponentActivity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(8), dp(4), dp(8), dp(4));
 
-        TextView intro = text("Pilih tujuan siaran. Tombol di bawah hanya membuka dashboard resmi platform; login akun belum dihubungkan ke aplikasi.", 12, 0xFFB8CBE0, false);
+        TextView intro = text("Pilih tujuan siaran manual. Tombol dashboard hanya membuka situs resmi di browser; login akun dan API platform belum dihubungkan ke aplikasi.", 12, 0xFFB8CBE0, false);
         content.addView(intro, matchWrap());
 
         CheckBox yt = platformCheck("▶", "YouTube", "Pilih tujuan siaran");
