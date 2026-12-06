@@ -15,6 +15,6 @@ Project links:
 - AndroidX: https://developer.android.com/jetpack/androidx
 - Guava: https://github.com/google/guava
 
-License text: https://www.apache.org/licenses/LICENSE-2.0
+License text included in this repository: [licenses/Apache-2.0.txt](licenses/Apache-2.0.txt). The canonical text is also available at https://www.apache.org/licenses/LICENSE-2.0
 
 The table lists direct dependencies declared in `app/build.gradle`. It is not a substitute for a complete release-time software bill of materials; transitive dependencies should also be inspected before publication.
