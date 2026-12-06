@@ -226,9 +226,43 @@ public class MainActivity extends Activity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(8), dp(4), dp(8), dp(4));
 
-        TextView intro = text("Pilih platform, lalu tekan LOGIN. Aplikasi akan membuka halaman resmi untuk masuk ke akun Anda.", 12, 0xFFB8CBE0, false);
+        TextView intro = text("1. Pilih platform yang akan digunakan. 2. Tekan LOGIN untuk membuka situs resminya. 3. Atur RTMP jika ingin menggunakan encoder siaran.", 12, 0xFFB8CBE0, false);
         content.addView(intro, matchWrap());
 
+        TextView selectTitle = text("PILIH TUJUAN SIARAN", 12, BLUE, true);
+        LinearLayout.LayoutParams selectTitleLp = matchWrap();
+        selectTitleLp.topMargin = dp(12);
+        content.addView(selectTitle, selectTitleLp);
+
+        youtube = platformCheck("▶", "YouTube", "pilih");
+        tiktok = platformCheck("♪", "TikTok", "pilih");
+        facebook = platformCheck("f", "Facebook", "pilih");
+        youtube.setChecked(youtubeSelected);
+        tiktok.setChecked(tiktokSelected);
+        facebook.setChecked(facebookSelected);
+        android.content.SharedPreferences prefs = getSharedPreferences("studio_settings", MODE_PRIVATE);
+        CompoundButton.OnCheckedChangeListener selectionListener = (button, checked) -> {
+            youtubeSelected = youtube.isChecked();
+            tiktokSelected = tiktok.isChecked();
+            facebookSelected = facebook.isChecked();
+            prefs.edit()
+                .putBoolean("youtube_selected", youtubeSelected)
+                .putBoolean("tiktok_selected", tiktokSelected)
+                .putBoolean("facebook_selected", facebookSelected)
+                .apply();
+            setStatus("Pilihan platform tersimpan", true);
+        };
+        youtube.setOnCheckedChangeListener(selectionListener);
+        tiktok.setOnCheckedChangeListener(selectionListener);
+        facebook.setOnCheckedChangeListener(selectionListener);
+        content.addView(youtube, matchWrap());
+        content.addView(tiktok, matchWrap());
+        content.addView(facebook, matchWrap());
+
+        TextView loginTitle = text("LOGIN KE DASHBOARD RESMI", 12, BLUE, true);
+        LinearLayout.LayoutParams loginTitleLp = matchWrap();
+        loginTitleLp.topMargin = dp(12);
+        content.addView(loginTitle, loginTitleLp);
         addPlatformLoginButton(content, "▶", "LOGIN YOUTUBE", "https://studio.youtube.com/");
         addPlatformLoginButton(content, "♪", "LOGIN TIKTOK", "https://www.tiktok.com/live/creator-center");
         addPlatformLoginButton(content, "f", "LOGIN FACEBOOK", "https://www.facebook.com/live/producer/");
@@ -237,7 +271,7 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams dividerLp = matchWrap();
         dividerLp.topMargin = dp(14);
         content.addView(divider, dividerLp);
-        TextView guide = text("Kembali ke Multi Live Studio, lalu atur alamat RTMP dan Stream Key dari dashboard platform jika ingin memakai siaran RTMP. Login di browser belum otomatis menghubungkan akun ke aplikasi.", 11, 0xFFFFC477, false);
+        TextView guide = text("Catatan: tombol LOGIN hanya membuka dashboard resmi di browser. Status pilihan di atas bukan bukti akun sudah terhubung. Integrasi OAuth resmi dan mesin pengiriman siaran RTMP masih memerlukan konfigurasi serta implementasi lanjutan.", 11, 0xFFFFC477, false);
         LinearLayout.LayoutParams guideLp = matchWrap();
         guideLp.topMargin = dp(6);
         content.addView(guide, guideLp);
@@ -384,10 +418,10 @@ public class MainActivity extends Activity {
             return;
         }
         chosen.setLength(chosen.length() - 2);
-        setStatus("Platform dipilih: " + chosen, true);
+        setStatus("Tujuan siaran dipilih: " + chosen, true);
         new AlertDialog.Builder(this)
             .setTitle("PERSIAPAN LIVE")
-            .setMessage("Platform yang dipilih: " + chosen + "\n\nPengaturan platform tersimpan. Siaran langsung belum dimulai.")
+            .setMessage("Tujuan siaran: " + chosen + "\n\nPilihan tersimpan di perangkat. Ini belum menghubungkan akun dan belum memulai siaran. Atur RTMP pada setiap platform sebelum mesin siaran diaktifkan.")
             .setPositiveButton("MENGERTI", (d, w) -> d.dismiss())
             .show();
     }
