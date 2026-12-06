@@ -26,9 +26,9 @@ Aplikasi Android untuk menyiapkan media lokal dan mengelola persiapan workflow l
 
 ## Batasan penting
 
-Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dipilih pengguna, menggunakan encoder bersama. Pengguna bertanggung jawab memasukkan server dan Stream Key yang benar. Siaran manual menggunakan foreground service agar tetap berjalan ketika aplikasi diminimalkan. Integrasi API resmi dan koneksi akun belum diaktifkan. Tombol platform membuka halaman resmi di browser dan bukan proses OAuth atau koneksi akun. Integrasi API resmi, koneksi akun, dan multi-destination fan-out belum diaktifkan.
+Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dipilih pengguna, menggunakan encoder bersama. Pengguna bertanggung jawab memasukkan server dan Stream Key yang benar. Siaran manual menggunakan foreground service agar tetap berjalan ketika aplikasi diminimalkan. Integrasi API resmi dan koneksi akun belum diaktifkan. Tombol platform membuka halaman resmi di browser dan bukan proses OAuth atau koneksi akun. Integrasi API resmi dan koneksi akun belum diaktifkan.
 
-Jangan menganggap aplikasi siap digunakan untuk siaran komersial sebelum mesin streaming, integrasi resmi, pengujian perangkat, dan pengujian beban selesai.
+Mesin siaran RTMP manual sudah ada, tetapi belum boleh dianggap teruji untuk siaran komersial sebelum pengujian perangkat nyata, kestabilan jaringan, pengujian beban, dan pemeriksaan kebijakan platform selesai.
 
 ## Membuat build
 
