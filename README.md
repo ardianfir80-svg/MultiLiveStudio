@@ -13,7 +13,8 @@ Aplikasi Android untuk menyiapkan media lokal dan mengelola persiapan workflow l
 ## Fitur yang tersedia pada build saat ini
 
 - Pratinjau gambar dan video dari media perangkat.
-- Pemutaran video berulang dan kontrol putar/jeda.
+- Pemutaran video berulang, kontrol putar/jeda, serta volume video terpisah (0–100% dan mute).
+- Volume musik latar terpisah (0–100% dan mute), tersimpan sebagai preferensi perangkat.
 - Pemutaran musik melalui foreground service sehingga musik dapat berlanjut saat aplikasi berada di latar belakang.
 - Notifikasi Android untuk jeda, lanjutkan, dan hentikan musik.
 - Pratinjau kamera lokal dengan pilihan kamera depan/belakang.
@@ -28,7 +29,7 @@ Aplikasi Android untuk menyiapkan media lokal dan mengelola persiapan workflow l
 
 Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dipilih pengguna, menggunakan encoder bersama. Pengguna bertanggung jawab memasukkan server dan Stream Key yang benar. Siaran manual menggunakan foreground service agar tetap berjalan ketika aplikasi diminimalkan. Integrasi API resmi dan koneksi akun belum diaktifkan. Tombol platform hanya membuka halaman resmi di browser dan bukan proses OAuth atau koneksi akun.
 
-Mesin siaran RTMP manual sudah ada, tetapi belum boleh dianggap teruji untuk siaran komersial sebelum pengujian perangkat nyata, kestabilan jaringan, pengujian beban, dan pemeriksaan kebijakan platform selesai.
+Mesin siaran RTMP manual sudah ada, tetapi belum boleh dianggap teruji untuk siaran komersial sebelum pengujian perangkat nyata, kestabilan jaringan, pengujian beban, dan pemeriksaan kebijakan platform selesai. Kontrol volume video dan musik saat ini hanya memengaruhi pemutaran lokal; keduanya belum dicampur ke audio encoder RTMP.
 
 ## Membuat build
 
