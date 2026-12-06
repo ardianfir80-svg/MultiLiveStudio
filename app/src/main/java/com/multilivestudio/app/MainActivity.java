@@ -769,7 +769,8 @@ public class MainActivity extends ComponentActivity {
                 return;
             }
         } else if (Build.VERSION.SDK_INT >= 33) {
-            String permission = "android.permission.READ_MEDIA_AUDIO";
+            String permission = type == MEDIA_AUDIO ? "android.permission.READ_MEDIA_AUDIO" :
+                type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
             if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
                 pendingMediaType = type; requestPermissions(new String[]{permission}, REQ_MEDIA); return;
             }
