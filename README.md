@@ -20,14 +20,14 @@ Aplikasi Android untuk menyiapkan media lokal dan mengelola persiapan workflow l
 - Pratinjau kamera lokal dengan pilihan kamera depan/belakang.
 - Siaran RTMP/RTMPS manual ke beberapa tujuan sekaligus, menggunakan kamera dan mikrofon perangkat.
 - Foreground service untuk mempertahankan siaran ketika aplikasi diminimalkan, dengan kontrol berhenti dari notifikasi.
-- Pengaturan pilihan platform YouTube, TikTok, dan Facebook.
+- Pengaturan pilihan platform YouTube, TikTok, Facebook, dan Instagram.
 - Form penyimpanan URL RTMP dan Stream Key secara terenkripsi menggunakan AES-GCM dan Android Keystore.
 - Opsi kunci aplikasi memakai kredensial layar perangkat.
 - Pengaturan privasi perangkat dan penghapusan kredensial RTMP.
 
 ## Batasan penting
 
-Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dipilih pengguna, menggunakan encoder bersama. Pengguna bertanggung jawab memasukkan server dan Stream Key yang benar. Siaran manual menggunakan foreground service agar tetap berjalan ketika aplikasi diminimalkan. Integrasi API resmi dan koneksi akun belum diaktifkan. Tombol platform hanya membuka halaman resmi di browser dan bukan proses OAuth atau koneksi akun.
+Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dipilih pengguna, menggunakan encoder bersama. Pengguna bertanggung jawab memasukkan server dan Stream Key yang benar. Siaran manual menggunakan foreground service agar tetap berjalan ketika aplikasi diminimalkan. Integrasi API resmi dan koneksi akun belum diaktifkan. Tombol platform hanya membuka halaman resmi di browser dan bukan proses OAuth atau koneksi akun. Instagram dapat digunakan melalui RTMP manual jika akun memiliki akses Live Producer/streaming key yang disediakan Instagram; ketersediaan fitur bergantung pada kelayakan akun dan kebijakan Instagram.
 
 Mesin siaran RTMP manual sudah ada, tetapi belum boleh dianggap teruji untuk siaran komersial sebelum pengujian perangkat nyata, kestabilan jaringan, pengujian beban, dan pemeriksaan kebijakan platform selesai. Kontrol volume video dan musik saat ini hanya memengaruhi pemutaran lokal; keduanya belum dicampur ke audio encoder RTMP.
 
