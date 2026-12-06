@@ -229,6 +229,40 @@ public class MainActivity extends Activity {
         TextView intro = text("Pilih platform, lalu tekan LOGIN. Aplikasi akan membuka halaman resmi untuk masuk ke akun Anda.", 12, 0xFFB8CBE0, false);
         content.addView(intro, matchWrap());
 
+        CheckBox yt = platformCheck("▶", "YouTube", "Pilih tujuan siaran");
+        CheckBox tt = platformCheck("♪", "TikTok", "Pilih tujuan siaran");
+        CheckBox fb = platformCheck("f", "Facebook", "Pilih tujuan siaran");
+        yt.setChecked(youtubeSelected);
+        tt.setChecked(tiktokSelected);
+        fb.setChecked(facebookSelected);
+        content.addView(yt, matchWrap());
+        content.addView(tt, matchWrap());
+        content.addView(fb, matchWrap());
+
+        Button savePlatforms = actionButton("SIMPAN PILIHAN PLATFORM", true);
+        LinearLayout.LayoutParams savePlatformsLp = matchWrap();
+        savePlatformsLp.topMargin = dp(8);
+        content.addView(savePlatforms, savePlatformsLp);
+        savePlatforms.setOnClickListener(v -> {
+            youtubeSelected = yt.isChecked();
+            tiktokSelected = tt.isChecked();
+            facebookSelected = fb.isChecked();
+            getSharedPreferences("studio_settings", MODE_PRIVATE).edit()
+                .putBoolean("youtube_selected", youtubeSelected)
+                .putBoolean("tiktok_selected", tiktokSelected)
+                .putBoolean("facebook_selected", facebookSelected)
+                .apply();
+            StringBuilder selected = new StringBuilder();
+            if (youtubeSelected) selected.append("YouTube, ");
+            if (tiktokSelected) selected.append("TikTok, ");
+            if (facebookSelected) selected.append("Facebook, ");
+            if (selected.length() > 0) selected.setLength(selected.length() - 2);
+            setStatus(selected.length() == 0 ? "Belum ada platform dipilih" : "Platform tersimpan: " + selected, selected.length() > 0);
+            new AlertDialog.Builder(this)
+                .setMessage(selected.length() == 0 ? "Belum ada platform yang dipilih." : "Pilihan platform berhasil disimpan: " + selected)
+                .setPositiveButton("OK", null).show();
+        });
+
         addPlatformLoginButton(content, "▶", "LOGIN YOUTUBE", "https://studio.youtube.com/");
         addPlatformLoginButton(content, "♪", "LOGIN TIKTOK", "https://www.tiktok.com/live/creator-center");
         addPlatformLoginButton(content, "f", "LOGIN FACEBOOK", "https://www.facebook.com/live/producer/");
