@@ -3,195 +3,319 @@ package com.multilivestudio.app;
 import android.app.*;
 import android.os.*;
 import android.content.*;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.media.MediaPlayer;
 import android.view.*;
 import android.widget.*;
 
 public class MainActivity extends Activity {
+    private static final int PICK_VIDEO = 101;
+    private static final int PICK_MUSIC = 102;
+    private final int BG = Color.rgb(5, 13, 29);
+    private final int PANEL = Color.rgb(13, 27, 51);
+    private final int BLUE = Color.rgb(0, 184, 255);
+    private final int WHITE = Color.WHITE;
+    private VideoView video;
+    private MediaPlayer music;
+    private TextView status;
+    private Uri videoUri;
+    private CheckBox youtube, tiktok, facebook;
 
-    VideoView video;
-    MediaPlayer music;
-    TextView status;
-    Uri videoUri;
-    Button musicButton;
+    @Override public void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().setStatusBarColor(Color.rgb(4, 10, 22));
+        getWindow().setNavigationBarColor(Color.rgb(4, 10, 22));
+        buildScreen();
+    }
 
-    static final int PICK_VIDEO = 101;
-    static final int PICK_MUSIC = 102;
-
-    public void onCreate(Bundle b) {
-        super.onCreate(b);
-
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(1);
-        root.setPadding(20,20,20,20);
-        root.setBackgroundColor(0xFF101827);
-
-        TextView title = new TextView(this);
-        title.setText("MULTI LIVE STUDIO");
-        title.setTextColor(0xFF00D9FF);
-        title.setTextSize(25);
-        title.setGravity(17);
-        root.addView(title);
-
-        status = new TextView(this);
-        status.setText("Studio siap digunakan");
-        status.setTextColor(-1);
-        status.setGravity(17);
-        root.addView(status);
-
-        FrameLayout videoFrame = new FrameLayout(this);
-        videoFrame.setBackgroundColor(0xFF000000);
-
-        video = new VideoView(this);
-        FrameLayout.LayoutParams videoParams = new FrameLayout.LayoutParams(
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            FrameLayout.LayoutParams.MATCH_PARENT,
-            Gravity.CENTER
-        );
-        videoFrame.addView(video, videoParams);
-
-        int previewHeight = (int)(240 * getResources().getDisplayMetrics().density);
-        LinearLayout.LayoutParams previewParams = new LinearLayout.LayoutParams(
-            LinearLayout.LayoutParams.MATCH_PARENT,
-            previewHeight
-        );
-        previewParams.setMargins(0, 16, 0, 16);
-        root.addView(videoFrame, previewParams);
-
-        addButton(root,"PILIH VIDEO DARI GALERI",()->pick(PICK_VIDEO,"video/*"));
-        addButton(root,"PUTAR VIDEO",()->{
-            if(videoUri != null) video.start();
-            else status.setText("Pilih video terlebih dahulu");
-        });
-        addButton(root,"JEDA VIDEO",()->video.pause());
-
-        addButton(root,"PILIH MUSIK",()->pick(PICK_MUSIC,"audio/*"));
-
-        musicButton = addButton(root,"PUTAR MUSIK",()->playMusic());
-        addButton(root,"JEDA MUSIK",()->{
-            if(music != null && music.isPlaying()) music.pause();
-        });
-        addButton(root,"MATIKAN MUSIK",()->stopMusic());
-
-        addButton(root,"PERSIAPAN LIVE",()->prepareLive());
-
-        TextView note = new TextView(this);
-        note.setText("Video dan musik memiliki kontrol terpisah.");
-        note.setTextColor(0xFFAAAAAA);
-        note.setGravity(17);
-        root.addView(note);
-
+    private void buildScreen() {
         ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(BG);
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setPadding(dp(16), dp(18), dp(16), dp(28));
         scroll.addView(root);
+
+        TextView brand = text("MULTI LIVE STUDIO", 25, BLUE, true);
+        brand.setGravity(Gravity.CENTER);
+        root.addView(brand, matchWrap());
+        TextView tagline = text("YOUR PERSONAL LIVE CONTROL ROOM", 10, 0xFF9BB8D7, true);
+        tagline.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams tagLp = matchWrap();
+        tagLp.topMargin = dp(4);
+        root.addView(tagline, tagLp);
+
+        // Reserved hero artwork area for the user's exact blue mini-pickup reference.
+        LinearLayout hero = panel();
+        hero.setGravity(Gravity.CENTER);
+        hero.setPadding(dp(14), dp(18), dp(14), dp(18));
+        TextView heroTitle = text("STUDIO SIAP MENGUDARA", 17, WHITE, true);
+        heroTitle.setGravity(Gravity.CENTER);
+        hero.addView(heroTitle, matchWrap());
+        TextView heroSub = text("IDENTITAS VISUAL PICKUP BIRU • MULTI PLATFORM", 10, 0xFF9BB8D7, true);
+        heroSub.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams hs = matchWrap(); hs.topMargin = dp(7);
+        hero.addView(heroSub, hs);
+        LinearLayout.LayoutParams hp = matchWrap(); hp.topMargin = dp(16);
+        root.addView(hero, hp);
+
+        status = text("●  STUDIO SIAP DIGUNAKAN", 12, 0xFF65E6B2, true);
+        status.setGravity(Gravity.CENTER);
+        LinearLayout statusPanel = panel();
+        statusPanel.setPadding(dp(12), dp(12), dp(12), dp(12));
+        statusPanel.addView(status, matchWrap());
+        LinearLayout.LayoutParams sp = matchWrap(); sp.topMargin = dp(12);
+        root.addView(statusPanel, sp);
+
+        section(root, "01", "LIVE PLATFORM", "Pilih platform yang ingin disiapkan");
+        LinearLayout platforms = panel();
+        platforms.setOrientation(LinearLayout.VERTICAL);
+        platforms.setPadding(dp(12), dp(8), dp(12), dp(8));
+        youtube = platformCheck("▶", "YouTube", "Live streaming");
+        tiktok = platformCheck("♪", "TikTok", "Live streaming");
+        facebook = platformCheck("f", "Facebook", "Live streaming");
+        platforms.addView(youtube, matchWrap());
+        platforms.addView(tiktok, matchWrap());
+        platforms.addView(facebook, matchWrap());
+        LinearLayout.LayoutParams pp = matchWrap(); pp.topMargin = dp(8);
+        root.addView(platforms, pp);
+        Button prepare = actionButton("PERSIAPAN LIVE  →", true);
+        prepare.setOnClickListener(v -> prepareLive());
+        LinearLayout.LayoutParams prep = matchWrap(); prep.topMargin = dp(10);
+        root.addView(prepare, prep);
+
+        section(root, "02", "VIDEO PREVIEW", "Pratinjau video dari galeri");
+        FrameLayout preview = new FrameLayout(this);
+        preview.setBackground(round(Color.BLACK, 18, 0xFF234568, 1));
+        preview.setClipToOutline(true);
+        video = new VideoView(this);
+        FrameLayout.LayoutParams vp = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT, Gravity.CENTER);
+        preview.addView(video, vp);
+        TextView previewLabel = text("VIDEO PREVIEW", 10, 0xFF9BB8D7, true);
+        previewLabel.setGravity(Gravity.CENTER);
+        FrameLayout.LayoutParams labelLp = new FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.WRAP_CONTENT, dp(28), Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+        labelLp.bottomMargin = dp(8);
+        preview.addView(previewLabel, labelLp);
+        LinearLayout.LayoutParams vpp = matchWrap();
+        vpp.height = dp(220); vpp.topMargin = dp(8);
+        root.addView(preview, vpp);
+
+        LinearLayout videoActions = new LinearLayout(this);
+        videoActions.setOrientation(LinearLayout.HORIZONTAL);
+        videoActions.setGravity(Gravity.CENTER);
+        Button chooseVideo = smallButton("＋ PILIH VIDEO");
+        chooseVideo.setOnClickListener(v -> pick(PICK_VIDEO, "video/*"));
+        Button playVideo = smallButton("▶ PUTAR");
+        playVideo.setOnClickListener(v -> {
+            if (videoUri != null) video.start(); else setStatus("Pilih video terlebih dahulu", false);
+        });
+        Button pauseVideo = smallButton("Ⅱ JEDA");
+        pauseVideo.setOnClickListener(v -> video.pause());
+        videoActions.addView(chooseVideo, weightParams());
+        videoActions.addView(playVideo, weightParams());
+        videoActions.addView(pauseVideo, weightParams());
+        LinearLayout.LayoutParams vap = matchWrap(); vap.topMargin = dp(8);
+        root.addView(videoActions, vap);
+
+        section(root, "03", "MUSIC PLAYER", "Kontrol musik terpisah dari video");
+        LinearLayout musicPanel = panel();
+        musicPanel.setOrientation(LinearLayout.VERTICAL);
+        musicPanel.setPadding(dp(12), dp(12), dp(12), dp(12));
+        Button chooseMusic = smallButton("♫  PILIH MUSIK");
+        chooseMusic.setOnClickListener(v -> pick(PICK_MUSIC, "audio/*"));
+        musicPanel.addView(chooseMusic, matchWrap());
+        LinearLayout musicActions = new LinearLayout(this);
+        musicActions.setOrientation(LinearLayout.HORIZONTAL);
+        Button playMusic = smallButton("▶ PUTAR");
+        playMusic.setOnClickListener(v -> playMusic());
+        Button pauseMusic = smallButton("Ⅱ JEDA");
+        pauseMusic.setOnClickListener(v -> { if (music != null && music.isPlaying()) music.pause(); });
+        Button stopMusic = smallButton("■ MATIKAN");
+        stopMusic.setOnClickListener(v -> stopMusic());
+        musicActions.addView(playMusic, weightParams());
+        musicActions.addView(pauseMusic, weightParams());
+        musicActions.addView(stopMusic, weightParams());
+        LinearLayout.LayoutParams map = matchWrap(); map.topMargin = dp(8);
+        musicPanel.addView(musicActions, map);
+        LinearLayout.LayoutParams mp = matchWrap(); mp.topMargin = dp(8);
+        root.addView(musicPanel, mp);
+
+        TextView footer = text("MULTI LIVE STUDIO  •  PERSONAL EDITION", 10, 0xFF6F8AAE, true);
+        footer.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams fp = matchWrap(); fp.topMargin = dp(22);
+        root.addView(footer, fp);
         setContentView(scroll);
     }
 
-
-    void prepareLive() {
-        final String[] platforms = {"YouTube", "TikTok", "Facebook"};
-        final boolean[] selected = {false, false, false};
-
+    private void prepareLive() {
+        StringBuilder chosen = new StringBuilder();
+        if (youtube.isChecked()) chosen.append("YouTube, ");
+        if (tiktok.isChecked()) chosen.append("TikTok, ");
+        if (facebook.isChecked()) chosen.append("Facebook, ");
+        if (chosen.length() == 0) {
+            setStatus("Pilih minimal satu platform LIVE", false);
+            return;
+        }
+        chosen.setLength(chosen.length() - 2);
+        setStatus("Platform dipilih: " + chosen, true);
         new AlertDialog.Builder(this)
             .setTitle("PERSIAPAN MULTI LIVE")
-            .setMultiChoiceItems(platforms, selected, (dialog, which, checked) -> {
-                selected[which] = checked;
-            })
-            .setNegativeButton("BATAL", (dialog, which) -> dialog.dismiss())
-            .setPositiveButton("LANJUTKAN", (dialog, which) -> {
-                StringBuilder chosen = new StringBuilder();
-                for (int i = 0; i < platforms.length; i++) {
-                    if (selected[i]) {
-                        if (chosen.length() > 0) chosen.append(", ");
-                        chosen.append(platforms[i]);
-                    }
-                }
-
-                if (chosen.length() == 0) {
-                    status.setText("Pilih minimal satu platform LIVE");
-                    return;
-                }
-
-                status.setText("Platform dipilih: " + chosen);
-                new AlertDialog.Builder(this)
-                    .setTitle("Platform LIVE dipilih")
-                    .setMessage("Pilihan: " + chosen + "\\n\\nPemutar video galeri sudah tersedia. Koneksi siaran langsung ke platform yang dipilih masih perlu integrasi resmi dan pengaturan server/stream key. Belum ada siaran yang dimulai.")
-                    .setPositiveButton("MENGERTI", (d, w) -> d.dismiss())
-                    .show();
-            })
+            .setMessage("Platform dipilih: " + chosen + "\n\nTampilan dan pilihan platform sudah disiapkan. Koneksi siaran langsung resmi masih memerlukan integrasi API/RTMP dan pengaturan akun masing-masing platform. Siaran belum dimulai.")
+            .setPositiveButton("MENGERTI", (d, w) -> d.dismiss())
             .show();
     }
 
-    Button addButton(LinearLayout root,String label,Runnable action) {
-        Button button = new Button(this);
-        button.setText(label);
-        button.setOnClickListener(v->action.run());
-        root.addView(button);
-        return button;
+    private CheckBox platformCheck(String symbol, String name, String detail) {
+        CheckBox c = new CheckBox(this);
+        c.setText(symbol + "   " + name + "     •     " + detail);
+        c.setTextColor(WHITE);
+        c.setTextSize(15);
+        c.setTypeface(null, Typeface.BOLD);
+        c.setButtonTintList(new ColorStateList(
+            new int[][] { new int[] { android.R.attr.state_checked }, new int[] {} },
+            new int[] { BLUE, 0xFF7186A5 }));
+        c.setPadding(dp(6), dp(8), dp(6), dp(8));
+        return c;
     }
 
-    void pick(int code,String type) {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        intent.setType(type);
-        intent.addCategory(Intent.CATEGORY_OPENABLE);
-        startActivityForResult(intent,code);
+    private void section(LinearLayout root, String number, String title, String subtitle) {
+        LinearLayout line = new LinearLayout(this);
+        line.setOrientation(LinearLayout.HORIZONTAL);
+        line.setGravity(Gravity.CENTER_VERTICAL);
+        TextView badge = text(number, 12, BLUE, true);
+        badge.setGravity(Gravity.CENTER);
+        badge.setBackground(round(0xFF102F50, 9, 0xFF17618B, 1));
+        line.addView(badge, new LinearLayout.LayoutParams(dp(38), dp(32)));
+        LinearLayout labels = new LinearLayout(this);
+        labels.setOrientation(LinearLayout.VERTICAL);
+        TextView t = text(title, 16, WHITE, true);
+        TextView s = text(subtitle, 10, 0xFF91A9C8, false);
+        labels.addView(t); labels.addView(s);
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(0, -2, 1);
+        ll.leftMargin = dp(10);
+        line.addView(labels, ll);
+        LinearLayout.LayoutParams lp = matchWrap(); lp.topMargin = dp(20);
+        root.addView(line, lp);
     }
 
-    protected void onActivityResult(int requestCode,int resultCode,Intent data) {
-        super.onActivityResult(requestCode,resultCode,data);
+    private LinearLayout panel() {
+        LinearLayout p = new LinearLayout(this);
+        p.setOrientation(LinearLayout.VERTICAL);
+        p.setBackground(round(PANEL, 16, 0xFF1C4269, 1));
+        return p;
+    }
 
-        if(resultCode != RESULT_OK || data == null) return;
+    private Button actionButton(String label, boolean primary) {
+        Button b = new Button(this);
+        b.setText(label);
+        b.setAllCaps(false);
+        b.setTextSize(14);
+        b.setTypeface(null, Typeface.BOLD);
+        b.setTextColor(WHITE);
+        b.setBackground(round(primary ? 0xFF007FC4 : 0xFF173657, 14, primary ? 0xFF38C7FF : 0xFF315477, 1));
+        b.setPadding(dp(12), dp(7), dp(12), dp(7));
+        return b;
+    }
 
+    private Button smallButton(String label) {
+        Button b = actionButton(label, false);
+        b.setTextSize(11);
+        b.setPadding(dp(2), dp(5), dp(2), dp(5));
+        return b;
+    }
+
+    private void pick(int code, String type) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.setType(type);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        startActivityForResult(i, code);
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null) return;
         Uri uri = data.getData();
-
-        if(requestCode == PICK_VIDEO) {
+        if (uri == null) return;
+        if (requestCode == PICK_VIDEO) {
             videoUri = uri;
             video.setVideoURI(uri);
-            status.setText("Video berhasil dipilih");
-        }
-
-        if(requestCode == PICK_MUSIC) {
+            setStatus("Video berhasil dipilih", true);
+        } else if (requestCode == PICK_MUSIC) {
             stopMusic();
             music = new MediaPlayer();
             try {
-                music.setDataSource(this,uri);
-                music.setOnPreparedListener(mp->{
-                    status.setText("Musik siap diputar");
+                music.setDataSource(this, uri);
+                music.setOnPreparedListener(mp -> {
+                    setStatus("Musik siap diputar", true);
                     mp.start();
                 });
-                music.setOnErrorListener((mp,what,extra)->{
-                    status.setText("Musik gagal diputar");
+                music.setOnErrorListener((mp, what, extra) -> {
+                    setStatus("Musik gagal diputar", false);
                     return true;
                 });
                 music.prepareAsync();
-            } catch(Exception e) {
-                status.setText("Gagal membuka musik");
+            } catch (Exception e) {
+                setStatus("Gagal membuka musik", false);
             }
         }
     }
 
-    void playMusic() {
-        if(music != null) {
-            if(!music.isPlaying()) music.start();
-        } else {
-            status.setText("Pilih musik terlebih dahulu");
-        }
+    private void playMusic() {
+        if (music != null) {
+            if (!music.isPlaying()) music.start();
+        } else setStatus("Pilih musik terlebih dahulu", false);
     }
 
-    void stopMusic() {
-        if(music != null) {
-            music.stop();
-            music.release();
-            music = null;
-            status.setText("Musik dimatikan");
-        }
-    }
-
-    protected void onDestroy() {
-        if(music != null) {
+    private void stopMusic() {
+        if (music != null) {
+            try { if (music.isPlaying()) music.stop(); } catch (Exception ignored) {}
             music.release();
             music = null;
         }
+    }
+
+    private void setStatus(String message, boolean good) {
+        status.setText("●  " + message);
+        status.setTextColor(good ? 0xFF65E6B2 : 0xFFFFB36B);
+    }
+
+    private TextView text(String value, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(value); t.setTextSize(size); t.setTextColor(color);
+        if (bold) t.setTypeface(null, Typeface.BOLD);
+        return t;
+    }
+
+    private GradientDrawable round(int color, int radius, int stroke, int strokeWidth) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color); d.setCornerRadius(dp(radius));
+        d.setStroke(dp(strokeWidth), stroke);
+        return d;
+    }
+
+    private LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(-1, -2);
+    }
+
+    private LinearLayout.LayoutParams weightParams() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(48), 1);
+        p.setMargins(dp(2), 0, dp(2), 0);
+        return p;
+    }
+
+    private int dp(int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    @Override protected void onDestroy() {
+        if (music != null) { music.release(); music = null; }
         super.onDestroy();
     }
 }
