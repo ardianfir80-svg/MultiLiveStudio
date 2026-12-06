@@ -1,0 +1,39 @@
+# MULTI LIVE STUDIO — Release Readiness Checklist
+
+## Implementasi lokal (tanpa integrasi API platform)
+- [x] Pemilihan media lokal dan galeri thumbnail gambar/video.
+- [x] Library video cepat di layar utama.
+- [x] Pratinjau kamera lokal dan pemilihan kamera depan/belakang.
+- [x] Pemutaran musik melalui foreground service.
+- [x] Kontrol pemutaran dari notifikasi.
+- [x] Enkripsi kredensial RTMP lokal dengan Android Keystore.
+- [x] Opsi kunci aplikasi melalui kredensial perangkat.
+- [x] Backup aplikasi dinonaktifkan dan cleartext traffic diblokir.
+- [x] Permintaan izin notifikasi Android 13+ saat pengguna memulai musik.
+- [ ] Uji fisik di beberapa perangkat Android dan versi OS.
+- [ ] Uji izin media penuh/parsial Android 14+.
+- [ ] Uji pemutaran musik saat layar mati, aplikasi diminimalkan, dan setelah notifikasi ditolak.
+- [ ] Uji rotasi, perubahan konfigurasi, memori rendah, serta pemulihan setelah proses aplikasi dihentikan.
+- [ ] Pemeriksaan aksesibilitas, ukuran teks, dan layout berbagai ukuran layar.
+- [ ] Audit keamanan independen sebelum menyebut aplikasi siap untuk penggunaan luas.
+
+## Sengaja ditunda (permintaan pemilik)
+- Integrasi API/OAuth YouTube, TikTok, Facebook.
+- Mesin encoder dan siaran RTMP langsung.
+- Koneksi akun dan sinkronisasi platform.
+
+## Persiapan Google Play yang masih memerlukan tindakan pemilik akun
+- [ ] Pemilik memiliki akun Google Play Console terverifikasi.
+- [ ] Buat aplikasi dan unggah AAB bertanda tangan.
+- [ ] Lengkapi email dukungan dan detail kontak.
+- [ ] Tambahkan ikon 512 × 512, feature graphic 1024 × 500, dan screenshot perangkat.
+- [ ] Lengkapi App content, Data safety, content rating, dan target audience.
+- [ ] Jalankan internal/closed testing sesuai persyaratan akun.
+- [ ] Tinjau dan kirim rilis untuk pemeriksaan Google Play.
+
+## Repository
+- Repository: https://github.com/ardianfir80-svg/MultiLiveStudio
+- Privacy policy: https://ardianfir80-svg.github.io/MultiLiveStudio/privacy.html
+- Terms: https://ardianfir80-svg.github.io/MultiLiveStudio/terms.html
+
+Catatan: repositori GitHub masih perlu diubah menjadi private secara manual oleh pemilik melalui Settings → General → Danger Zone → Change repository visibility. Jangan menaruh keystore atau password di dalam repository.
