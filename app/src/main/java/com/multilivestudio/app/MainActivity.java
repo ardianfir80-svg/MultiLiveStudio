@@ -128,7 +128,7 @@ public class MainActivity extends ComponentActivity {
         statusLp.topMargin = dp(15);
         root.addView(statusPanel, statusLp);
 
-        TextView liveNotice = text("MODE PRATINJAU LOKAL  •  SIARAN LIVE BELUM AKTIF", 11, 0xFFFFC477, true);
+        TextView liveNotice = text("MODE SIARAN MANUAL RTMP/RTMPS  •  API PLATFORM BELUM DIAKTIFKAN", 11, 0xFFFFC477, true);
         LinearLayout.LayoutParams liveNoticeLp = matchWrap();
         liveNoticeLp.topMargin = dp(7);
         root.addView(liveNotice, liveNoticeLp);
@@ -416,7 +416,7 @@ public class MainActivity extends ComponentActivity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(8), dp(4), dp(8), dp(4));
 
-        TextView intro = text("Pilih platform, lalu tekan LOGIN. Aplikasi akan membuka halaman resmi untuk masuk ke akun Anda.", 12, 0xFFB8CBE0, false);
+        TextView intro = text("Pilih tujuan siaran. Tombol di bawah hanya membuka dashboard resmi platform; login akun belum dihubungkan ke aplikasi.", 12, 0xFFB8CBE0, false);
         content.addView(intro, matchWrap());
 
         CheckBox yt = platformCheck("▶", "YouTube", "Pilih tujuan siaran");
@@ -536,7 +536,7 @@ public class MainActivity extends ComponentActivity {
                 if (writeSecure(platform + "_server", url) && writeSecure(platform + "_key", streamKey)) {
                     setStatus("Konfigurasi RTMP " + platform.toUpperCase() + " tersimpan aman", true);
                     new AlertDialog.Builder(this)
-                        .setMessage("Konfigurasi RTMP tersimpan terenkripsi di perangkat. Pengiriman siaran belum aktif; mesin streaming RTMP akan dihubungkan pada tahap berikutnya.")
+                        .setMessage("Konfigurasi RTMP tersimpan terenkripsi di perangkat. Anda dapat memulai siaran manual dari layar utama setelah memilih tujuan yang sudah dikonfigurasi.")
                         .setPositiveButton("MENGERTI", null).show();
                 } else {
                     setStatus("Gagal menyimpan konfigurasi RTMP", false);
