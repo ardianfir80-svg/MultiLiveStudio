@@ -17,6 +17,7 @@ Aplikasi Android untuk menyiapkan media lokal dan mengelola persiapan workflow l
 - Pemutaran musik melalui foreground service sehingga musik dapat berlanjut saat aplikasi berada di latar belakang.
 - Notifikasi Android untuk jeda, lanjutkan, dan hentikan musik.
 - Pratinjau kamera lokal dengan pilihan kamera depan/belakang.
+- Siaran RTMP/RTMPS manual menggunakan kamera dan mikrofon perangkat, dengan URL server dan Stream Key yang dimasukkan pengguna.
 - Pengaturan pilihan platform YouTube, TikTok, dan Facebook.
 - Form penyimpanan URL RTMP dan Stream Key secara terenkripsi menggunakan AES-GCM dan Android Keystore.
 - Opsi kunci aplikasi memakai kredensial layar perangkat.
@@ -24,7 +25,7 @@ Aplikasi Android untuk menyiapkan media lokal dan mengelola persiapan workflow l
 
 ## Batasan penting
 
-Build saat ini **belum melakukan siaran langsung**. Kamera hanya menampilkan pratinjau lokal; video tidak dikirim ke platform. Pengaturan RTMP hanya menyimpan kredensial secara terenkripsi dan belum mengirim stream. Tombol platform membuka halaman resmi di browser dan bukan proses OAuth atau koneksi akun. Integrasi API resmi dan mesin encoder/RTMP belum diaktifkan.
+Build saat ini mendukung siaran RTMP/RTMPS manual ke satu tujuan yang dipilih pengguna. Pengguna bertanggung jawab memasukkan server dan Stream Key yang benar. Sesi siaran memerlukan layar siaran tetap aktif; streaming latar belakang khusus belum diaktifkan. Tombol platform membuka halaman resmi di browser dan bukan proses OAuth atau koneksi akun. Integrasi API resmi, koneksi akun, dan multi-destination fan-out belum diaktifkan.
 
 Jangan menganggap aplikasi siap digunakan untuk siaran komersial sebelum mesin streaming, integrasi resmi, pengujian perangkat, dan pengujian beban selesai.
 
