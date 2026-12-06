@@ -8,7 +8,7 @@
 - [x] Kontrol pemutaran dari notifikasi.
 - [x] Enkripsi kredensial RTMP lokal dengan Android Keystore.
 - [x] Opsi kunci aplikasi melalui kredensial perangkat.
-- [x] Backup aplikasi dinonaktifkan dan cleartext traffic diblokir.
+- [x] Backup aplikasi dinonaktifkan; HTTP cleartext diblokir dan peringatan diberikan untuk RTMP non-TLS.
 - [x] Permintaan izin notifikasi Android 13+ saat pengguna memulai musik.
 - [x] Siaran RTMP/RTMPS manual ke beberapa tujuan dengan kamera dan mikrofon.
 - [x] Foreground service kamera/mikrofon untuk mempertahankan siaran RTMP ketika aplikasi diminimalkan.
