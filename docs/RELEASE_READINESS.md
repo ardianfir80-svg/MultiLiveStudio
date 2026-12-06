@@ -14,23 +14,23 @@
 - [x] Foreground service kamera/mikrofon untuk mempertahankan siaran RTMP ketika aplikasi diminimalkan.
 - [x] Kontrol penghentian siaran dari notifikasi foreground service.
 - [ ] Uji fisik di beberapa perangkat Android dan versi OS.
+- [ ] Uji siaran RTMP/RTMPS ke satu tujuan dan beberapa tujuan nyata, termasuk kegagalan salah satu tujuan.
 - [ ] Uji izin media penuh/parsial Android 14+.
 - [ ] Uji pemutaran musik saat layar mati, aplikasi diminimalkan, dan setelah notifikasi ditolak.
 - [ ] Uji rotasi, perubahan konfigurasi, memori rendah, serta pemulihan setelah proses aplikasi dihentikan.
+- [ ] Uji penghentian siaran dari notifikasi saat aplikasi diminimalkan dan ketika salah satu server terputus.
 - [ ] Pemeriksaan aksesibilitas, ukuran teks, dan layout berbagai ukuran layar.
 - [ ] Audit keamanan independen sebelum menyebut aplikasi siap untuk penggunaan luas.
 
 ## Sengaja ditunda (permintaan pemilik)
 - Integrasi API/OAuth YouTube, TikTok, Facebook.
-- Foreground service untuk mempertahankan siaran RTMP ketika aplikasi diminimalkan.
-- Mesin encoder dan siaran RTMP langsung.
-- Koneksi akun dan sinkronisasi platform.
+- Login akun terintegrasi, sinkronisasi status siaran, dan kontrol platform melalui API.
 
 ## Persiapan Google Play yang masih memerlukan tindakan pemilik akun
 - [ ] Pemilik memiliki akun Google Play Console terverifikasi.
 - [ ] Buat aplikasi dan unggah AAB bertanda tangan.
 - [ ] Lengkapi email dukungan dan detail kontak.
-- [ ] Tambahkan ikon 512 × 512, feature graphic 1024 × 500, dan screenshot perangkat.
+- [ ] Tambahkan ikon aplikasi Play Store 512 × 512 px, feature graphic 1024 × 500 px, dan screenshot perangkat asli.
 - [ ] Lengkapi App content, Data safety, content rating, dan target audience.
 - [ ] Jalankan internal/closed testing sesuai persyaratan akun.
 - [ ] Tinjau dan kirim rilis untuk pemeriksaan Google Play.
