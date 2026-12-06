@@ -43,11 +43,11 @@ jobs:
 
       - name: Build signed release APK
         if: ${{ steps.signing.outputs.has_signing == 'true' }}
-        run: gradle assembleRelease bundleRelease -PversionCode=${{ github.run_number }} --stacktrace
+        run: gradle testReleaseUnitTest assembleRelease bundleRelease -PversionCode=${{ github.run_number }} --stacktrace
 
       - name: Build debug APK (temporary until signing secrets are configured)
         if: ${{ steps.signing.outputs.has_signing != 'true' }}
-        run: gradle assembleDebug -PversionCode=${{ github.run_number }} --stacktrace
+        run: gradle testDebugUnitTest assembleDebug -PversionCode=${{ github.run_number }} --stacktrace
 
       - name: Upload signed release APK
         if: ${{ steps.signing.outputs.has_signing == 'true' }}
