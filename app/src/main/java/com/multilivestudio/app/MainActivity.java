@@ -592,7 +592,7 @@ public class MainActivity extends ComponentActivity {
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(8), dp(4), dp(8), dp(4));
-        TextView info = text("Masukkan alamat RTMP dan Stream Key dari menu Live platform. Jangan bagikan Stream Key kepada siapa pun.", 11, 0xFF9BB8D7, false);
+        TextView info = text("instagram".equals(platform) ? "Buka instagram.com melalui browser desktop → Buat → Live video. Salin Server URL dan Stream Key yang ditampilkan Live Producer. Akses bergantung pada kelayakan akun; Stream Key dapat berubah atau kedaluwarsa. Jangan bagikan Stream Key." : "Masukkan alamat RTMP dan Stream Key dari menu Live platform. Jangan bagikan Stream Key kepada siapa pun.", 11, 0xFF9BB8D7, false);
         form.addView(info, matchWrap());
         EditText server = new EditText(this);
         server.setSingleLine(true);
