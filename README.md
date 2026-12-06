@@ -1,0 +1,53 @@
+# MULTI LIVE STUDIO
+
+Aplikasi Android untuk menyiapkan media lokal dan mengelola persiapan workflow live streaming.
+
+## Status rilis
+
+- Android application ID: `com.multilivestudio.app`
+- Minimum Android: 6.0 (API 23)
+- Target Android: 16 (API 36)
+- Versi build mengikuti nomor GitHub Actions.
+- Build otomatis menghasilkan APK rilis dan Android App Bundle (AAB) jika signing secrets tersedia.
+
+## Fitur yang tersedia pada build saat ini
+
+- Pratinjau gambar dan video dari media perangkat.
+- Pemutaran video berulang dan kontrol putar/jeda.
+- Pemutaran musik melalui foreground service sehingga musik dapat berlanjut saat aplikasi berada di latar belakang.
+- Notifikasi Android untuk jeda, lanjutkan, dan hentikan musik.
+- Pratinjau kamera lokal dengan pilihan kamera depan/belakang.
+- Pengaturan pilihan platform YouTube, TikTok, dan Facebook.
+- Form penyimpanan URL RTMP dan Stream Key secara terenkripsi menggunakan AES-GCM dan Android Keystore.
+- Opsi kunci aplikasi memakai kredensial layar perangkat.
+- Pengaturan privasi perangkat dan penghapusan kredensial RTMP.
+
+## Batasan penting
+
+Build saat ini **belum melakukan siaran langsung**. Kamera hanya menampilkan pratinjau lokal; video tidak dikirim ke platform. Pengaturan RTMP hanya menyimpan kredensial secara terenkripsi dan belum mengirim stream. Tombol platform membuka halaman resmi di browser dan bukan proses OAuth atau koneksi akun. Integrasi API resmi dan mesin encoder/RTMP belum diaktifkan.
+
+Jangan menganggap aplikasi siap digunakan untuk siaran komersial sebelum mesin streaming, integrasi resmi, pengujian perangkat, dan pengujian beban selesai.
+
+## Membuat build
+
+Workflow GitHub Actions berjalan otomatis setiap ada push ke branch `main`, atau dapat dijalankan manual dari tab Actions.
+
+Untuk membuat APK rilis dan AAB, atur GitHub Actions repository secrets berikut:
+
+- `ANDROID_KEYSTORE_BASE64`: isi file keystore dalam format Base64.
+- `ANDROID_KEYSTORE_PASSWORD`: password keystore.
+- `ANDROID_KEY_ALIAS`: alias key.
+- `ANDROID_KEY_PASSWORD`: password key.
+
+Simpan keystore dan password dengan aman. Jangan commit file keystore atau password ke repository. Kehilangan keystore rilis dapat menghambat pembaruan aplikasi yang sudah dipublikasikan.
+
+## Unduh
+
+APK terbaru tersedia pada halaman [GitHub Releases](https://github.com/ardianfir80-svg/MultiLiveStudio/releases). AAB Google Play tersedia sebagai artifact pada workflow build yang berhasil dan memiliki masa simpan terbatas.
+
+## Kebijakan dan ketentuan
+
+- [Privacy Policy](privacy.html)
+- [Terms of Service](terms.html)
+
+Dokumen kebijakan harus diperbarui jika fitur baru seperti iklan, analitik, akun cloud, integrasi platform, atau streaming diaktifkan.
