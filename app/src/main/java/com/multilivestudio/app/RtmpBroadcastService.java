@@ -73,9 +73,11 @@ public class RtmpBroadcastService extends Service {
             for (int i = 0; i < checkers.length; i++) checkers[i] = createChecker(i);
             streamer = new MultiCamera2(this, checkers, null, null, null);
             int rotation = CameraHelper.getCameraOrientation(this);
-            streamer.startPreview(CameraHelper.Facing.BACK, 1280, 720, 30, rotation);
             boolean videoOk = streamer.prepareVideo(1280, 720, 30, 1800 * 1024, 2, rotation);
             boolean audioOk = streamer.prepareAudio(128 * 1024, 44100, true, false, false);
+            if (videoOk && audioOk) {
+                streamer.startPreview(CameraHelper.Facing.BACK, 1280, 720, 30, rotation);
+            }
             if (!videoOk || !audioOk) {
                 publishStatus("Perangkat tidak mendukung encoder video/audio.", false);
                 stopStreaming();
