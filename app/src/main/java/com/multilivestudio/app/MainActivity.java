@@ -69,7 +69,7 @@ public class MainActivity extends ComponentActivity {
     private boolean authenticatedThisForeground = false;
     private boolean pendingMusicStart = false;
     private CheckBox youtube, tiktok, facebook;
-    private boolean youtubeSelected, tiktokSelected, facebookSelected;
+    private boolean youtubeSelected, tiktokSelected, facebookSelected, instagramSelected;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -83,6 +83,7 @@ public class MainActivity extends ComponentActivity {
         youtubeSelected = prefs.getBoolean("youtube_selected", false);
         tiktokSelected = prefs.getBoolean("tiktok_selected", false);
         facebookSelected = prefs.getBoolean("facebook_selected", false);
+        instagramSelected = prefs.getBoolean("instagram_selected", false);
         if (!requestDeviceUnlockIfEnabled()) buildScreen();
     }
 
@@ -355,6 +356,7 @@ public class MainActivity extends ComponentActivity {
         if (youtubeSelected) platforms.add("youtube");
         if (tiktokSelected) platforms.add("tiktok");
         if (facebookSelected) platforms.add("facebook");
+        if (instagramSelected) platforms.add("instagram");
         if (platforms.isEmpty()) {
             new AlertDialog.Builder(this)
                 .setMessage("Pilih platform dan simpan URL RTMP serta Stream Key melalui Pengaturan terlebih dahulu.")
@@ -500,12 +502,15 @@ public class MainActivity extends ComponentActivity {
         CheckBox yt = platformCheck("▶", "YouTube", "Pilih tujuan siaran");
         CheckBox tt = platformCheck("♪", "TikTok", "Pilih tujuan siaran");
         CheckBox fb = platformCheck("f", "Facebook", "Pilih tujuan siaran");
+        CheckBox ig = platformCheck("◎", "Instagram", "Pilih tujuan siaran");
         yt.setChecked(youtubeSelected);
         tt.setChecked(tiktokSelected);
         fb.setChecked(facebookSelected);
+        ig.setChecked(instagramSelected);
         content.addView(yt, matchWrap());
         content.addView(tt, matchWrap());
         content.addView(fb, matchWrap());
+        content.addView(ig, matchWrap());
 
         Button savePlatforms = actionButton("SIMPAN PILIHAN PLATFORM", true);
         LinearLayout.LayoutParams savePlatformsLp = matchWrap();
@@ -515,15 +520,18 @@ public class MainActivity extends ComponentActivity {
             youtubeSelected = yt.isChecked();
             tiktokSelected = tt.isChecked();
             facebookSelected = fb.isChecked();
+            instagramSelected = ig.isChecked();
             getSharedPreferences("studio_settings", MODE_PRIVATE).edit()
                 .putBoolean("youtube_selected", youtubeSelected)
                 .putBoolean("tiktok_selected", tiktokSelected)
-                .putBoolean("facebook_selected", facebookSelected)
+                 .putBoolean("facebook_selected", facebookSelected)
+                .putBoolean("instagram_selected", instagramSelected)
                 .apply();
             StringBuilder selected = new StringBuilder();
             if (youtubeSelected) selected.append("YouTube, ");
             if (tiktokSelected) selected.append("TikTok, ");
             if (facebookSelected) selected.append("Facebook, ");
+            if (instagramSelected) selected.append("Instagram, ");
             if (selected.length() > 0) selected.setLength(selected.length() - 2);
             setStatus(selected.length() == 0 ? "Belum ada platform dipilih" : "Platform tersimpan: " + selected, selected.length() > 0);
             new AlertDialog.Builder(this)
@@ -534,6 +542,7 @@ public class MainActivity extends ComponentActivity {
         addPlatformLoginButton(content, "▶", "BUKA YOUTUBE STUDIO", "https://studio.youtube.com/");
         addPlatformLoginButton(content, "♪", "BUKA TIKTOK LIVE CENTER", "https://www.tiktok.com/live/creator-center");
         addPlatformLoginButton(content, "f", "BUKA FACEBOOK LIVE PRODUCER", "https://www.facebook.com/live/producer/");
+        addPlatformLoginButton(content, "◎", "BUKA INSTAGRAM LIVE PRODUCER", "https://www.instagram.com/");
 
         TextView divider = text("SETELAH LOGIN", 12, BLUE, true);
         LinearLayout.LayoutParams dividerLp = matchWrap();
@@ -547,6 +556,7 @@ public class MainActivity extends ComponentActivity {
         addRtmpConfigButton(content, "ATUR RTMP YOUTUBE", "youtube");
         addRtmpConfigButton(content, "ATUR RTMP TIKTOK", "tiktok");
         addRtmpConfigButton(content, "ATUR RTMP FACEBOOK", "facebook");
+        addRtmpConfigButton(content, "ATUR RTMP INSTAGRAM", "instagram");
 
         new AlertDialog.Builder(this)
             .setTitle("PENGATURAN PLATFORM")
@@ -685,6 +695,7 @@ public class MainActivity extends ComponentActivity {
         if (youtubeSelected) chosen.append("YouTube, ");
         if (tiktokSelected) chosen.append("TikTok, ");
         if (facebookSelected) chosen.append("Facebook, ");
+        if (instagramSelected) chosen.append("Instagram, ");
         if (chosen.length() == 0) {
             setStatus("Pilih platform melalui Pengaturan ⚙", false);
             return;
