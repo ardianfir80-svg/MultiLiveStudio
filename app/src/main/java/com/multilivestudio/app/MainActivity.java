@@ -41,9 +41,21 @@ public class MainActivity extends Activity {
         root.setPadding(dp(16), dp(18), dp(16), dp(28));
         scroll.addView(root);
 
-        TextView brand = text("MULTI LIVE STUDIO", 25, BLUE, true);
-        brand.setGravity(Gravity.CENTER);
-        root.addView(brand, matchWrap());
+        LinearLayout topBar = new LinearLayout(this);
+        topBar.setOrientation(LinearLayout.HORIZONTAL);
+        topBar.setGravity(Gravity.CENTER_VERTICAL);
+        TextView brand = text("MULTI LIVE STUDIO", 22, BLUE, true);
+        topBar.addView(brand, new LinearLayout.LayoutParams(0, dp(42), 1));
+        Button gear = new Button(this);
+        gear.setText("⚙");
+        gear.setTextSize(21);
+        gear.setTextColor(WHITE);
+        gear.setAllCaps(false);
+        gear.setPadding(0, 0, 0, 0);
+        gear.setBackground(round(0xFF12365A, 12, 0xFF2878A8, 1));
+        gear.setOnClickListener(v -> openSettings());
+        topBar.addView(gear, new LinearLayout.LayoutParams(dp(44), dp(42)));
+        root.addView(topBar, matchWrap());
         TextView tagline = text("YOUR PERSONAL LIVE CONTROL ROOM", 10, 0xFF9BB8D7, true);
         tagline.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams tagLp = matchWrap();
@@ -72,22 +84,20 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams sp = matchWrap(); sp.topMargin = dp(12);
         root.addView(statusPanel, sp);
 
-        section(root, "01", "LIVE PLATFORM", "Pilih platform yang ingin disiapkan");
-        LinearLayout platforms = panel();
-        platforms.setOrientation(LinearLayout.VERTICAL);
-        platforms.setPadding(dp(12), dp(8), dp(12), dp(8));
-        youtube = platformCheck("▶", "YouTube", "Live streaming");
-        tiktok = platformCheck("♪", "TikTok", "Live streaming");
-        facebook = platformCheck("f", "Facebook", "Live streaming");
-        platforms.addView(youtube, matchWrap());
-        platforms.addView(tiktok, matchWrap());
-        platforms.addView(facebook, matchWrap());
-        LinearLayout.LayoutParams pp = matchWrap(); pp.topMargin = dp(8);
-        root.addView(platforms, pp);
+        section(root, "01", "LIVE CONTROL", "Atur platform melalui menu Pengaturan");
+        LinearLayout livePanel = panel();
+        livePanel.setPadding(dp(14), dp(14), dp(14), dp(14));
+        TextView liveInfo = text("PILIHAN PLATFORM LIVE", 14, WHITE, true);
+        livePanel.addView(liveInfo, matchWrap());
+        TextView liveHint = text("YouTube  •  TikTok  •  Facebook", 12, 0xFF9BB8D7, false);
+        LinearLayout.LayoutParams lhp = matchWrap(); lhp.topMargin = dp(5);
+        livePanel.addView(liveHint, lhp);
         Button prepare = actionButton("PERSIAPAN LIVE  →", true);
         prepare.setOnClickListener(v -> prepareLive());
-        LinearLayout.LayoutParams prep = matchWrap(); prep.topMargin = dp(10);
-        root.addView(prepare, prep);
+        LinearLayout.LayoutParams prep = matchWrap(); prep.topMargin = dp(12);
+        livePanel.addView(prepare, prep);
+        LinearLayout.LayoutParams pp = matchWrap(); pp.topMargin = dp(8);
+        root.addView(livePanel, pp);
 
         section(root, "02", "VIDEO PREVIEW", "Pratinjau video dari galeri");
         FrameLayout preview = new FrameLayout(this);
@@ -154,20 +164,45 @@ public class MainActivity extends Activity {
         setContentView(scroll);
     }
 
+    private void openSettings() {
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(8), dp(4), dp(8), dp(4));
+        TextView heading = text("INTEGRASI PLATFORM", 13, BLUE, true);
+        content.addView(heading, matchWrap());
+        youtube = platformCheck("▶", "YouTube", "Pengaturan koneksi");
+        tiktok = platformCheck("♪", "TikTok", "Pengaturan koneksi");
+        facebook = platformCheck("f", "Facebook", "Pengaturan koneksi");
+        content.addView(youtube, matchWrap());
+        content.addView(tiktok, matchWrap());
+        content.addView(facebook, matchWrap());
+        TextView note = text("Status koneksi: belum dihubungkan. Pengaturan akun dan integrasi resmi akan disiapkan di menu ini.", 11, 0xFFFFC477, false);
+        LinearLayout.LayoutParams np = matchWrap(); np.topMargin = dp(10);
+        content.addView(note, np);
+        new AlertDialog.Builder(this)
+            .setTitle("PENGATURAN  ⚙")
+            .setView(content)
+            .setPositiveButton("SIMPAN", (d, w) -> {
+                setStatus("Pengaturan platform disimpan", true);
+            })
+            .setNegativeButton("TUTUP", (d, w) -> d.dismiss())
+            .show();
+    }
+
     private void prepareLive() {
         StringBuilder chosen = new StringBuilder();
-        if (youtube.isChecked()) chosen.append("YouTube, ");
-        if (tiktok.isChecked()) chosen.append("TikTok, ");
-        if (facebook.isChecked()) chosen.append("Facebook, ");
+        if (youtube != null && youtube.isChecked()) chosen.append("YouTube, ");
+        if (tiktok != null && tiktok.isChecked()) chosen.append("TikTok, ");
+        if (facebook != null && facebook.isChecked()) chosen.append("Facebook, ");
         if (chosen.length() == 0) {
-            setStatus("Pilih minimal satu platform LIVE", false);
+            setStatus("Pilih platform melalui Pengaturan ⚙", false);
             return;
         }
         chosen.setLength(chosen.length() - 2);
         setStatus("Platform dipilih: " + chosen, true);
         new AlertDialog.Builder(this)
-            .setTitle("PERSIAPAN MULTI LIVE")
-            .setMessage("Platform dipilih: " + chosen + "\n\nTampilan dan pilihan platform sudah disiapkan. Koneksi siaran langsung resmi masih memerlukan integrasi API/RTMP dan pengaturan akun masing-masing platform. Siaran belum dimulai.")
+            .setTitle("PERSIAPAN LIVE")
+            .setMessage("Platform yang dipilih: " + chosen + "\n\nPengaturan platform tersimpan. Siaran langsung belum dimulai.")
             .setPositiveButton("MENGERTI", (d, w) -> d.dismiss())
             .show();
     }
