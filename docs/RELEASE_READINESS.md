@@ -11,7 +11,8 @@
 - [x] Backup aplikasi dinonaktifkan dan cleartext traffic diblokir.
 - [x] Permintaan izin notifikasi Android 13+ saat pengguna memulai musik.
 - [x] Siaran RTMP/RTMPS manual ke beberapa tujuan dengan kamera dan mikrofon.
-- [ ] Foreground service untuk mempertahankan siaran RTMP ketika aplikasi diminimalkan.
+- [x] Foreground service kamera/mikrofon untuk mempertahankan siaran RTMP ketika aplikasi diminimalkan.
+- [x] Kontrol penghentian siaran dari notifikasi foreground service.
 - [ ] Uji fisik di beberapa perangkat Android dan versi OS.
 - [ ] Uji izin media penuh/parsial Android 14+.
 - [ ] Uji pemutaran musik saat layar mati, aplikasi diminimalkan, dan setelah notifikasi ditolak.
