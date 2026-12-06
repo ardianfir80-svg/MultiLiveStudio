@@ -30,7 +30,7 @@
 <p>You can deny or revoke media and camera permissions in Android Settings. Without the relevant permission, the corresponding media library, camera preview, or microphone-enabled broadcast feature may not work. You can stop a manual broadcast at any time from its broadcast screen or its persistent notification. Android notification permission controls whether notification controls are visible in the notification drawer. You can stop using the app or uninstall it at any time. Android may retain or remove app data according to the device's uninstall and backup settings.</p>
 
 <h2>Security and retention</h2>
-<p>Some settings and encrypted credentials are retained locally until you delete them, clear the app's data, or uninstall the app. The app disables Android cloud backup for its application data and blocks cleartext network traffic. No security measure is perfect; keep your device protected and do not disclose credentials.</p>
+<p>Some settings and encrypted credentials are retained locally until you delete them, clear the app's data, or uninstall the app. The app disables Android cloud backup for its application data and blocks cleartext HTTP traffic through Android's network security configuration. However, ordinary RTMP is not encrypted in transit; use RTMPS whenever the destination supports it. No security measure is perfect; keep your device protected and do not disclose credentials.</p>
 
 <h2>Children</h2>
 <p>Multi Live Studio is not designed for children under the minimum age required by applicable law.</p>
