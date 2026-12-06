@@ -54,6 +54,13 @@ public class BroadcastActivity extends ComponentActivity {
             finish();
             return;
         }
+        for (String endpoint : urls) {
+            if (!RtmpEndpoint.isValidEndpoint(endpoint)) {
+                Toast.makeText(this, "Alamat tujuan RTMP/RTMPS tidak valid. Periksa pengaturan.", Toast.LENGTH_LONG).show();
+                finish();
+                return;
+            }
+        }
         buildUi();
     }
 
