@@ -45,11 +45,11 @@ jobs:
           echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/multilivestudio-release.jks" >> "$GITHUB_ENV"
           echo "has_signing=true" >> "$GITHUB_OUTPUT"
 
-      - name: Build signed release APK
+      - name: Build signed release APK and AAB
         if: ${{ steps.signing.outputs.has_signing == 'true' }}
         run: gradle testReleaseUnitTest assembleRelease bundleRelease -PversionCode=${{ github.run_number }} --stacktrace
 
-      - name: Build debug APK (temporary until signing secrets are configured)
+      - name: Build debug APK for private testing only
         if: ${{ steps.signing.outputs.has_signing != 'true' }}
         run: gradle testDebugUnitTest assembleDebug -PversionCode=${{ github.run_number }} --stacktrace
 
@@ -84,7 +84,7 @@ jobs:
           path: app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
 
-      - name: Upload debug APK
+      - name: Upload debug APK for testing only
         if: ${{ steps.signing.outputs.has_signing != 'true' }}
         uses: actions/upload-artifact@v4
         with:
@@ -92,19 +92,11 @@ jobs:
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
 
-      - name: Prepare direct APK file
-        run: |
-          mkdir -p release
-          if [ "${{ steps.signing.outputs.has_signing }}" = "true" ]; then
-            cp app/build/outputs/apk/release/*.apk release/MultiLiveStudio.apk
-          else
-            cp app/build/outputs/apk/debug/*.apk release/MultiLiveStudio.apk
-          fi
-
-      - name: Publish direct APK download
+      - name: Publish signed APK download
+        if: ${{ steps.signing.outputs.has_signing == 'true' }}
         uses: softprops/action-gh-release@v2
         with:
           tag_name: studio-v${{ github.run_number }}
           name: Multi Live Studio v${{ github.run_number }}
           make_latest: true
-          files: release/MultiLiveStudio.apk
+          files: app/build/outputs/apk/release/*.apk
