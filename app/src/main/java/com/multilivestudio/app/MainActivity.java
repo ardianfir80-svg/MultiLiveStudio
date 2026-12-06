@@ -303,8 +303,15 @@ public class MainActivity extends ComponentActivity {
                     .setNegativeButton("BATAL", null).show();
                 return;
             }
-            while (server.endsWith("/")) server = server.substring(0, server.length() - 1);
-            urls.add(server + "/" + key.trim());
+            String endpoint = RtmpEndpoint.buildEndpoint(server, key);
+            if (endpoint == null) {
+                new AlertDialog.Builder(this)
+                    .setMessage("Alamat server atau Stream Key " + platform.toUpperCase() + " tidak valid. Periksa kembali pengaturannya.")
+                    .setPositiveButton("ATUR ULANG", (d, w) -> openRtmpConfigDialog(platform))
+                    .setNegativeButton("BATAL", null).show();
+                return;
+            }
+            urls.add(endpoint);
             labels.add(platform);
         }
         Intent intent = new Intent(this, BroadcastActivity.class);
@@ -547,14 +554,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     private boolean isValidRtmpUrl(String value) {
-        try {
-            java.net.URI parsed = new java.net.URI(value);
-            String scheme = parsed.getScheme();
-            return ("rtmp".equalsIgnoreCase(scheme) || "rtmps".equalsIgnoreCase(scheme))
-                && parsed.getHost() != null && !parsed.getHost().isEmpty();
-        } catch (Exception e) {
-            return false;
-        }
+        return RtmpEndpoint.isValidServerUrl(value);
     }
 
     private SecretKey getOrCreateStorageKey() throws Exception {
