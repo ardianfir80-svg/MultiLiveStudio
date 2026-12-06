@@ -42,7 +42,7 @@ public class MainActivity extends ComponentActivity {
     private VideoView video;
     private ImageView imagePreview;
     private PreviewView cameraPreview;
-    private MediaPlayer music;
+    private Uri musicUri;
     private TextView status, previewPlaceholder;
     private Uri videoUri;
     private int pendingMediaType = 0;
@@ -209,7 +209,7 @@ public class MainActivity extends ComponentActivity {
         Button playMusic = smallButton("▶  PUTAR");
         playMusic.setOnClickListener(v -> playMusic());
         Button pauseMusic = smallButton("Ⅱ  JEDA");
-        pauseMusic.setOnClickListener(v -> { if (music != null && music.isPlaying()) music.pause(); });
+        pauseMusic.setOnClickListener(v -> pauseMusic());
         Button stopMusic = smallButton("■  STOP");
         stopMusic.setOnClickListener(v -> stopMusic());
         musicActions.addView(playMusic, weightParams());
@@ -653,13 +653,12 @@ public class MainActivity extends ComponentActivity {
             imagePreview.setImageURI(uri); previewPlaceholder.setVisibility(View.GONE);
             setStatus("Gambar dibuka dari penyimpanan perangkat", true);
         } else {
-            stopMusic(); music = new MediaPlayer();
-            try {
-                music.setDataSource(this, uri);
-                music.setOnPreparedListener(mp -> { setStatus("Musik siap diputar", true); mp.start(); });
-                music.setOnErrorListener((mp, what, extra) -> { setStatus("Musik gagal diputar", false); return true; });
-                music.prepareAsync();
-            } catch (Exception e) { setStatus("Gagal membuka musik", false); }
+            musicUri = uri;
+            Intent playback = new Intent(this, PlaybackService.class);
+            playback.setAction(PlaybackService.ACTION_PLAY);
+            playback.putExtra(PlaybackService.EXTRA_URI, uri.toString());
+            if (Build.VERSION.SDK_INT >= 26) startForegroundService(playback); else startService(playback);
+            setStatus("Musik diputar — tetap berjalan di latar belakang", true);
         }
     }
 
@@ -716,17 +715,23 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void playMusic() {
-        if (music != null) {
-            if (!music.isPlaying()) music.start();
-        } else setStatus("Pilih musik terlebih dahulu", false);
+        if (musicUri == null) { setStatus("Pilih musik terlebih dahulu", false); return; }
+        Intent playback = new Intent(this, PlaybackService.class);
+        playback.setAction(PlaybackService.ACTION_PLAY);
+        playback.putExtra(PlaybackService.EXTRA_URI, musicUri.toString());
+        if (Build.VERSION.SDK_INT >= 26) startForegroundService(playback); else startService(playback);
+        setStatus("Musik berjalan di latar belakang", true);
+    }
+
+    private void pauseMusic() {
+        Intent playback = new Intent(this, PlaybackService.class).setAction(PlaybackService.ACTION_PAUSE);
+        startService(playback);
     }
 
     private void stopMusic() {
-        if (music != null) {
-            try { if (music.isPlaying()) music.stop(); } catch (Exception ignored) {}
-            music.release();
-            music = null;
-        }
+        Intent playback = new Intent(this, PlaybackService.class).setAction(PlaybackService.ACTION_STOP);
+        startService(playback);
+        musicUri = null;
     }
 
     private void setStatus(String message, boolean good) {
@@ -763,7 +768,6 @@ public class MainActivity extends ComponentActivity {
     }
 
     @Override protected void onDestroy() {
-        if (music != null) { music.release(); music = null; }
         if (cameraProvider != null) cameraProvider.unbindAll();
         super.onDestroy();
     }
