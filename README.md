@@ -9,6 +9,7 @@ Aplikasi Android untuk menyiapkan media lokal dan mengelola persiapan workflow l
 - Target Android: 16 (API 36)
 - Versi build mengikuti nomor GitHub Actions.
 - Build otomatis menghasilkan APK rilis dan Android App Bundle (AAB) jika signing secrets tersedia.
+- Tanpa signing secrets, workflow hanya menghasilkan APK debug untuk pengujian melalui artifact GitHub Actions; APK debug tidak diterbitkan sebagai rilis publik.
 
 ## Fitur yang tersedia pada build saat ini
 
@@ -35,7 +36,7 @@ Mesin siaran RTMP manual sudah ada, tetapi belum boleh dianggap teruji untuk sia
 
 Workflow GitHub Actions berjalan otomatis setiap ada push ke branch `main`, atau dapat dijalankan manual dari tab Actions.
 
-Untuk membuat APK rilis dan AAB, atur GitHub Actions repository secrets berikut:
+Untuk membuat APK rilis bertanda tangan dan AAB, atur GitHub Actions repository secrets berikut:
 
 - `ANDROID_KEYSTORE_BASE64`: isi file keystore dalam format Base64.
 - `ANDROID_KEYSTORE_PASSWORD`: password keystore.
@@ -44,9 +45,11 @@ Untuk membuat APK rilis dan AAB, atur GitHub Actions repository secrets berikut:
 
 Simpan keystore dan password dengan aman. Jangan commit file keystore atau password ke repository. Kehilangan keystore rilis dapat menghambat pembaruan aplikasi yang sudah dipublikasikan.
 
+Tanpa keempat secrets tersebut, workflow hanya membuat APK debug untuk uji coba internal dan tidak menerbitkannya ke GitHub Releases. APK debug bukan versi produksi dan tidak boleh dipakai sebagai jalur pembaruan bagi instalasi release.
+
 ## Unduh
 
-APK terbaru tersedia pada halaman [GitHub Releases](https://github.com/ardianfir80-svg/MultiLiveStudio/releases). AAB Google Play tersedia sebagai artifact pada workflow build yang berhasil dan memiliki masa simpan terbatas.
+APK release bertanda tangan akan tersedia pada halaman [GitHub Releases](https://github.com/ardianfir80-svg/MultiLiveStudio/releases) setelah signing key disiapkan dan build release berhasil. APK debug untuk pengujian tersedia sebagai artifact pada workflow build yang berhasil dan memiliki masa simpan terbatas. AAB Google Play juga tersedia sebagai artifact setelah signing key disiapkan.
 
 ## Pengujian dan rilis
 
