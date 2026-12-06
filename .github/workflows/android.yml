@@ -49,6 +49,21 @@ jobs:
         if: ${{ steps.signing.outputs.has_signing != 'true' }}
         run: gradle testDebugUnitTest assembleDebug -PversionCode=${{ github.run_number }} --stacktrace
 
+      - name: Render Play Store artwork
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y librsvg2-bin
+          mkdir -p store-assets/rendered
+          rsvg-convert -w 512 -h 512 -o store-assets/rendered/app-icon-512.png store-assets/source/app-icon.svg
+          rsvg-convert -w 1024 -h 500 -o store-assets/rendered/feature-graphic-1024x500.png store-assets/source/feature-graphic.svg
+
+      - name: Upload Play Store artwork
+        uses: actions/upload-artifact@v4
+        with:
+          name: MultiLiveStudio-PLAY-STORE-ASSETS-v${{ github.run_number }}
+          path: store-assets/rendered/*.png
+          if-no-files-found: error
+
       - name: Upload signed release APK
         if: ${{ steps.signing.outputs.has_signing == 'true' }}
         uses: actions/upload-artifact@v4
