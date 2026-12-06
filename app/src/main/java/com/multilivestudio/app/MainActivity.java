@@ -50,6 +50,8 @@ public class MainActivity extends ComponentActivity {
     private PreviewView cameraPreview;
     private Uri musicUri;
     private TextView status, previewPlaceholder;
+    private LinearLayout quickVideoItems;
+    private TextView quickVideoHint;
     private Uri videoUri;
     private int pendingMediaType = 0;
     private ProcessCameraProvider cameraProvider;
@@ -161,6 +163,34 @@ public class MainActivity extends ComponentActivity {
         previewLp.topMargin = dp(10);
         root.addView(preview, previewLp);
 
+        // Quick video library for switching clips without reopening the full picker
+        LinearLayout quickLibrary = panel();
+        quickLibrary.setPadding(dp(12), dp(11), dp(12), dp(11));
+        LinearLayout libraryHeader = new LinearLayout(this);
+        libraryHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView libraryTitle = text("LIBRARY VIDEO", 13, WHITE, true);
+        libraryHeader.addView(libraryTitle, new LinearLayout.LayoutParams(0, -2, 1));
+        Button refreshLibrary = smallButton("↻ MUAT ULANG");
+        refreshLibrary.setOnClickListener(v -> browseMedia(MEDIA_VIDEO));
+        libraryHeader.addView(refreshLibrary);
+        quickLibrary.addView(libraryHeader, matchWrap());
+        quickVideoHint = text("Video terbaru akan tampil di sini untuk pergantian cepat.", 10, 0xFF91A9C8, false);
+        LinearLayout.LayoutParams quickHintLp = matchWrap();
+        quickHintLp.topMargin = dp(4);
+        quickLibrary.addView(quickVideoHint, quickHintLp);
+        HorizontalScrollView quickScroll = new HorizontalScrollView(this);
+        quickScroll.setHorizontalScrollBarEnabled(false);
+        quickVideoItems = new LinearLayout(this);
+        quickVideoItems.setOrientation(LinearLayout.HORIZONTAL);
+        quickVideoItems.setPadding(0, dp(8), 0, dp(3));
+        quickScroll.addView(quickVideoItems, new HorizontalScrollView.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams quickScrollLp = matchWrap();
+        quickScrollLp.topMargin = dp(3);
+        quickLibrary.addView(quickScroll, quickScrollLp);
+        LinearLayout.LayoutParams quickLibraryLp = matchWrap();
+        quickLibraryLp.topMargin = dp(10);
+        root.addView(quickLibrary, quickLibraryLp);
+
         LinearLayout playerChoices = new LinearLayout(this);
         playerChoices.setOrientation(LinearLayout.VERTICAL);
         playerChoices.setPadding(dp(12), dp(12), dp(12), dp(12));
@@ -241,6 +271,7 @@ public class MainActivity extends ComponentActivity {
         footerLp.topMargin = dp(20);
         root.addView(footer, footerLp);
         setContentView(scroll);
+        refreshQuickVideoLibrary();
     }
 
     private void openSettings() {
@@ -638,6 +669,102 @@ public class MainActivity extends ComponentActivity {
         showMediaLibrary(type);
     }
 
+    private void refreshQuickVideoLibrary() {
+        if (quickVideoItems == null || isFinishing()) return;
+        quickVideoItems.removeAllViews();
+        boolean allowed;
+        if (Build.VERSION.SDK_INT >= 34) {
+            allowed = checkSelfPermission("android.permission.READ_MEDIA_VIDEO") == PackageManager.PERMISSION_GRANTED
+                || checkSelfPermission("android.permission.READ_MEDIA_VISUAL_USER_SELECTED") == PackageManager.PERMISSION_GRANTED;
+        } else if (Build.VERSION.SDK_INT >= 33) {
+            allowed = checkSelfPermission("android.permission.READ_MEDIA_VIDEO") == PackageManager.PERMISSION_GRANTED;
+        } else {
+            allowed = Build.VERSION.SDK_INT < 23
+                || checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") == PackageManager.PERMISSION_GRANTED;
+        }
+        if (!allowed) {
+            quickVideoHint.setText("Tekan MUAT ULANG untuk memberi izin dan menampilkan koleksi video.");
+            return;
+        }
+
+        thumbnailExecutor.execute(() -> {
+            ArrayList<MediaItem> videos = new ArrayList<>();
+            Cursor cursor = null;
+            try {
+                Uri collection = MediaStore.Video.Media.EXTERNAL_CONTENT_URI;
+                cursor = getContentResolver().query(collection,
+                    new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME},
+                    null, null, MediaStore.MediaColumns.DATE_ADDED + " DESC");
+                if (cursor != null) {
+                    while (cursor.moveToNext() && videos.size() < 30) {
+                        long id = cursor.getLong(0);
+                        String name = cursor.getString(1);
+                        videos.add(new MediaItem(Uri.withAppendedPath(collection, String.valueOf(id)),
+                            name == null ? "Video" : name, id));
+                    }
+                }
+            } catch (Exception ignored) {
+            } finally {
+                if (cursor != null) cursor.close();
+            }
+            thumbnailHandler.post(() -> {
+                if (isFinishing() || isDestroyed() || quickVideoItems == null) return;
+                quickVideoItems.removeAllViews();
+                quickVideoHint.setText(videos.isEmpty()
+                    ? "Belum ada video di penyimpanan perangkat."
+                    : "Geser ke samping • Ketuk video untuk langsung mengganti pemutaran");
+                for (MediaItem item : videos) addQuickVideoCard(item);
+            });
+        });
+    }
+
+    private void addQuickVideoCard(MediaItem item) {
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(dp(4), dp(4), dp(4), dp(4));
+        card.setBackground(round(0xFF10243D, 9, 0xFF244D70, 1));
+        LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(dp(112), -2);
+        cardLp.rightMargin = dp(7);
+
+        FrameLayout frame = new FrameLayout(this);
+        frame.setBackground(round(0xFF071426, 7, 0xFF315477, 1));
+        ImageView thumb = new ImageView(this);
+        thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        frame.addView(thumb, new FrameLayout.LayoutParams(-1, dp(70)));
+        TextView play = text("▶", 20, WHITE, true);
+        play.setGravity(Gravity.CENTER);
+        frame.addView(play, new FrameLayout.LayoutParams(-1, dp(70)));
+        card.addView(frame, new LinearLayout.LayoutParams(-1, dp(70)));
+
+        TextView name = text(item.name, 9, WHITE, false);
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams nameLp = matchWrap();
+        nameLp.topMargin = dp(4);
+        card.addView(name, nameLp);
+        card.setOnClickListener(v -> openMedia(MEDIA_VIDEO, item.uri));
+        quickVideoItems.addView(card, cardLp);
+
+        thumbnailExecutor.execute(() -> {
+            Bitmap bitmap = null;
+            try {
+                if (Build.VERSION.SDK_INT >= 29) {
+                    bitmap = getContentResolver().loadThumbnail(item.uri, new Size(dp(220), dp(140)), null);
+                } else {
+                    bitmap = MediaStore.Video.Thumbnails.getThumbnail(
+                        getContentResolver(), item.id, MediaStore.Video.Thumbnails.MINI_KIND, null);
+                }
+            } catch (Exception ignored) { }
+            Bitmap result = bitmap;
+            thumbnailHandler.post(() -> {
+                if (!isFinishing() && !isDestroyed() && result != null && thumb.getParent() != null) {
+                    thumb.setImageBitmap(result);
+                    play.setBackgroundColor(0x33000000);
+                }
+            });
+        });
+    }
+
     private static class MediaItem {
         final Uri uri;
         final String name;
@@ -800,7 +927,7 @@ public class MainActivity extends ComponentActivity {
             videoUri = uri; imagePreview.setVisibility(View.GONE); video.setVisibility(View.VISIBLE);
             previewPlaceholder.setVisibility(View.GONE); video.setVideoURI(uri);
             video.setOnPreparedListener(mp -> { mp.setLooping(true); video.start(); });
-            setStatus("Video dipilih dari penyimpanan perangkat", true);
+            setStatus("Video dipilih dari library perangkat", true);
         } else if (type == MEDIA_IMAGE) {
             video.pause(); video.setVisibility(View.GONE); imagePreview.setVisibility(View.VISIBLE);
             imagePreview.setImageURI(uri); previewPlaceholder.setVisibility(View.GONE);
@@ -861,7 +988,7 @@ public class MainActivity extends ComponentActivity {
                 String mediaPermission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
                 allowed = checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED;
             } else allowed = checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") == PackageManager.PERMISSION_GRANTED;
-            if (allowed) showMediaLibrary(type); else setStatus("Izin media tidak diberikan", false);
+            if (allowed) { showMediaLibrary(type); if (type == MEDIA_VIDEO) refreshQuickVideoLibrary(); } else setStatus("Izin media tidak diberikan", false);
         } else if (requestCode == REQ_CAMERA && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
             startCameraMode();
         } else if (requestCode == REQ_CAMERA) setStatus("Izin kamera tidak diberikan", false);
