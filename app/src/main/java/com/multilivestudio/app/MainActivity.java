@@ -349,7 +349,7 @@ public class MainActivity extends ComponentActivity {
         lock.setText("Kunci aplikasi dengan PIN, pola, atau biometrik perangkat");
         lock.setTextColor(WHITE);
         lock.setChecked(prefs.getBoolean("app_lock_enabled", false));
-        TextView details = text("Stream Key dienkripsi AES-GCM menggunakan Android Keystore. Cadangan Android dimatikan dan koneksi non-TLS diblokir.", 12, 0xFFB8CBE0, false);
+        TextView details = text("Stream Key disimpan terenkripsi dengan Android Keystore dan backup aplikasi dinonaktifkan. Gunakan RTMPS untuk mengenkripsi transmisi; RTMP biasa tidak mengenkripsi aliran data.", 12, 0xFFB8CBE0, false);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(8), dp(4), dp(8), dp(4));
