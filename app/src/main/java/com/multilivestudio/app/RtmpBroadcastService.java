@@ -62,7 +62,17 @@ public class RtmpBroadcastService extends Service {
     public void startStreaming(ArrayList<String> newUrls, ArrayList<String> newLabels) {
         if (newUrls == null || newUrls.isEmpty() || newLabels == null || newLabels.size() != newUrls.size()) {
             publishStatus("Tujuan siaran tidak valid.", false);
+            stopForeground(true);
+            stopSelf();
             return;
+        }
+        for (String endpoint : newUrls) {
+            if (!RtmpEndpoint.isValidEndpoint(endpoint)) {
+                publishStatus("Alamat tujuan RTMP/RTMPS tidak valid. Siaran dibatalkan.", false);
+                stopForeground(true);
+                stopSelf();
+                return;
+            }
         }
         stopEncoderOnly();
         urls = new ArrayList<>(newUrls);
