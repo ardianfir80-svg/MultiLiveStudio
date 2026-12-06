@@ -1,13 +1,44 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Multi Live Studio — Privacy Policy</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:850px;margin:40px auto;padding:0 20px;color:#20242b}h1,h2{line-height:1.2}</style></head><body>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Privacy policy for Multi Live Studio Android application.">
+<title>Multi Live Studio — Privacy Policy</title>
+<style>
+:root{color-scheme:light}body{font:16px/1.65 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:850px;margin:40px auto;padding:0 20px;color:#20242b}h1,h2{line-height:1.2}h2{margin-top:1.8em}a{color:#075fa8}
+</style>
+</head>
+<body>
 <h1>Multi Live Studio — Privacy Policy</h1>
-<p><strong>Last updated:</strong> December 6, 2026</p>
-<p>This policy describes the intended handling of information in Multi Live Studio. The app's integrations and data practices may change as features are implemented.</p>
-<h2>Information and permissions</h2><p>If you choose to connect a third-party account, the app may receive the information and permissions explicitly authorized through that provider's authentication flow. The information available depends on the products and scopes approved by the provider.</p>
-<h2>Use of information</h2><p>Authorized information is used only to provide the connection and app features you request. The app does not ask you to share your platform password with the app developer.</p>
-<h2>Storage and security</h2><p>Connection tokens and other credentials must be handled securely and must not be shared publicly. Some app settings may be stored on your device. Where a server is used for an integration, information required to operate that integration may be processed by that server.</p>
-<h2>Sharing</h2><p>Information may be sent to the third-party platform you choose to connect, as needed to provide the requested feature. The platform's own privacy policy also applies. Do not connect an account unless you agree to the relevant provider terms.</p>
-<h2>Your choices</h2><p>You can stop using a connection and revoke its authorization through the relevant platform's account settings where supported. You can also stop using or uninstall the app.</p>
-<h2>Children</h2><p>Multi Live Studio is not intended for children under the minimum age required by applicable law or the connected platform.</p>
-<h2>Contact</h2><p>For privacy questions or requests, contact the project maintainer through <a href="https://github.com/ardianfir80-svg/MultiLiveStudio/issues">the Multi Live Studio GitHub repository</a>.</p>
-</body></html>
+<p><strong>Effective date:</strong> December 6, 2026</p>
+<p>This policy explains how the current version of the Multi Live Studio Android application handles information. It describes the features currently present in the app, not integrations or features that have not yet been released.</p>
+
+<h2>Information handled by the app</h2>
+<ul>
+<li><strong>Media library:</strong> If you grant permission, the app reads media names and content from your device's shared media library so you can select images, videos, and audio for local preview or playback.</li>
+<li><strong>Camera:</strong> If you grant camera permission, the app displays a local camera preview and lets you switch between the front and rear cameras. The current camera preview does not itself transmit or upload camera footage.</li>
+<li><strong>App settings:</strong> Platform selections and app preferences are stored locally on your device.</li>
+<li><strong>RTMP credentials:</strong> If you enter an RTMP address or stream key in the relevant settings, the current app stores those values locally using AES-GCM encryption with a key held by Android Keystore. Do not share your stream key.</li>
+</ul>
+
+<h2>Collection and sharing</h2>
+<p>The current app version does not include an account registration service, advertising SDK, analytics SDK, or app-operated cloud account service. The app does not automatically upload your selected media, camera preview, or locally stored settings to the developer. The current platform selection screen is a settings/preparation screen; official platform account integrations and live broadcasting are not active in this build.</p>
+<p>If a future version adds advertising, analytics, cloud processing, account connections, or platform integrations, this policy and the app's store disclosures will be updated before those features are released. When you use a third-party service, that provider's own privacy policy and terms also apply.</p>
+
+<h2>Permissions and your choices</h2>
+<p>You can deny or revoke media and camera permissions in Android Settings. Without the relevant permission, the corresponding media library or camera feature may not work. You can stop using the app or uninstall it at any time. Android may retain or remove app data according to the device's uninstall and backup settings.</p>
+
+<h2>Security and retention</h2>
+<p>Some settings and encrypted credentials are retained locally until you delete them, clear the app's data, or uninstall the app. The app disables Android cloud backup for its application data and blocks cleartext network traffic. No security measure is perfect; keep your device protected and do not disclose credentials.</p>
+
+<h2>Children</h2>
+<p>Multi Live Studio is not designed for children under the minimum age required by applicable law.</p>
+
+<h2>Changes to this policy</h2>
+<p>This policy may be updated when app functionality or legal requirements change. The effective date above will be revised when an update is made.</p>
+
+<h2>Contact</h2>
+<p>For privacy questions or requests, contact the project maintainer through <a href="https://github.com/ardianfir80-svg/MultiLiveStudio/issues">the Multi Live Studio GitHub repository</a>.</p>
+</body>
+</html>
