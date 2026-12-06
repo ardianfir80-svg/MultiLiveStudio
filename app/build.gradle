@@ -51,4 +51,5 @@ dependencies {
     implementation "androidx.activity:activity:1.9.3"
     implementation "com.google.guava:guava:33.3.1-android"
     implementation "com.github.pedroSG94.RootEncoder:library:2.8.2"
+    testImplementation "junit:junit:4.13.2"
 }
