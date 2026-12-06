@@ -172,6 +172,23 @@ public class MainActivity extends Activity {
     }
 
     private void openSettings() {
+        LinearLayout menu = new LinearLayout(this);
+        menu.setOrientation(LinearLayout.VERTICAL);
+        menu.setPadding(dp(8), dp(4), dp(8), dp(4));
+        Button integrations = actionButton("🔗  INTEGRASI PLATFORM", true);
+        integrations.setOnClickListener(v -> openIntegrationSettings());
+        menu.addView(integrations, matchWrap());
+        TextView hint = text("Hubungkan dan atur platform siaran dari menu ini.", 11, 0xFF9BB8D7, false);
+        LinearLayout.LayoutParams hintLp = matchWrap(); hintLp.topMargin = dp(8);
+        menu.addView(hint, hintLp);
+        new AlertDialog.Builder(this)
+            .setTitle("PENGATURAN  ⚙")
+            .setView(menu)
+            .setNegativeButton("TUTUP", (d, w) -> d.dismiss())
+            .show();
+    }
+
+    private void openIntegrationSettings() {
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(8), dp(4), dp(8), dp(4));
