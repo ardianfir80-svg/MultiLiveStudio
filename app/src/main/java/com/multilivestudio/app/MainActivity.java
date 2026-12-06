@@ -1034,9 +1034,16 @@ public class MainActivity extends ComponentActivity {
         cameraPreview.setVisibility(View.GONE);
         if (cameraProvider != null) cameraProvider.unbindAll();
         if (type == MEDIA_VIDEO) {
-            videoUri = uri; imagePreview.setVisibility(View.GONE); video.setVisibility(View.VISIBLE);
-            previewPlaceholder.setVisibility(View.GONE); video.setVideoURI(uri);
-            video.setOnPreparedListener(mp -> { videoPlayer = mp; mp.setLooping(true); applyVideoVolume(); video.start(); });
+            videoUri = uri; videoPlayer = null;
+            imagePreview.setVisibility(View.GONE); video.setVisibility(View.VISIBLE);
+            previewPlaceholder.setVisibility(View.GONE);
+            video.setOnPreparedListener(mp -> {
+                videoPlayer = mp;
+                mp.setLooping(true);
+                applyVideoVolume();
+                video.start();
+            });
+            video.setVideoURI(uri);
             setStatus("Video dipilih dari library perangkat", true);
         } else if (type == MEDIA_IMAGE) {
             video.pause(); videoPlayer = null; video.setVisibility(View.GONE); imagePreview.setVisibility(View.VISIBLE);
