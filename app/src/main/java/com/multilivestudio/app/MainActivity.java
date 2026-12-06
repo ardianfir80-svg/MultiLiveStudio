@@ -30,6 +30,10 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         getWindow().setStatusBarColor(Color.rgb(4, 10, 22));
         getWindow().setNavigationBarColor(Color.rgb(4, 10, 22));
+        android.content.SharedPreferences prefs = getSharedPreferences("studio_settings", MODE_PRIVATE);
+        youtubeSelected = prefs.getBoolean("youtube_selected", false);
+        tiktokSelected = prefs.getBoolean("tiktok_selected", false);
+        facebookSelected = prefs.getBoolean("facebook_selected", false);
         buildScreen();
     }
 
@@ -192,6 +196,11 @@ public class MainActivity extends Activity {
                 youtubeSelected = youtube.isChecked();
                 tiktokSelected = tiktok.isChecked();
                 facebookSelected = facebook.isChecked();
+                getSharedPreferences("studio_settings", MODE_PRIVATE).edit()
+                    .putBoolean("youtube_selected", youtubeSelected)
+                    .putBoolean("tiktok_selected", tiktokSelected)
+                    .putBoolean("facebook_selected", facebookSelected)
+                    .apply();
                 setStatus("Pilihan platform disimpan", true);
             })
             .setNegativeButton("TUTUP", (d, w) -> d.dismiss())
