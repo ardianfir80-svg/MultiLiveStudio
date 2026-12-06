@@ -28,6 +28,7 @@ public class BroadcastActivity extends ComponentActivity {
     private ArrayList<String> urls;
     private ArrayList<String> labels;
     private boolean bound = false;
+    private boolean notificationPermissionRequested = false;
 
     private final ServiceConnection connection = new ServiceConnection() {
         @Override public void onServiceConnected(ComponentName name, IBinder binder) {
@@ -145,6 +146,12 @@ public class BroadcastActivity extends ComponentActivity {
     private void startBroadcast() {
         if (!hasStreamPermissions()) {
             requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, REQUEST_STREAM_PERMISSIONS);
+            return;
+        }
+        if (Build.VERSION.SDK_INT >= 33 && !notificationPermissionRequested &&
+                checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionRequested = true;
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQUEST_STREAM_PERMISSIONS);
             return;
         }
         Intent intent = new Intent(this, RtmpBroadcastService.class);
