@@ -162,9 +162,20 @@ public class BroadcastActivity extends ComponentActivity {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQUEST_STREAM_PERMISSIONS);
             return;
         }
+        String confirmation = "Video kamera dan audio mikrofon akan dikirim ke semua server RTMP yang Anda pilih. Siaran dapat berlanjut saat aplikasi diminimalkan sampai Anda menghentikannya melalui aplikasi atau notifikasi. Lanjutkan?";
+        boolean hasUnencryptedRtmp = false;
+        for (String endpoint : urls) {
+            if (endpoint.regionMatches(true, 0, "rtmp://", 0, 7)) {
+                hasUnencryptedRtmp = true;
+                break;
+            }
+        }
+        if (hasUnencryptedRtmp) {
+            confirmation += "\\n\\nPERINGATAN KEAMANAN: RTMP biasa tidak mengenkripsi video, audio, dan Stream Key selama transmisi. Gunakan RTMPS jika server mendukungnya.";
+        }
         new AlertDialog.Builder(this)
             .setTitle("KONFIRMASI SIARAN")
-            .setMessage("Video kamera dan audio mikrofon akan dikirim ke semua server RTMP yang Anda pilih. Siaran dapat berlanjut saat aplikasi diminimalkan sampai Anda menghentikannya melalui aplikasi atau notifikasi. Lanjutkan?")
+            .setMessage(confirmation)
             .setNegativeButton("BATAL", null)
             .setPositiveButton("MULAI SIARAN", (dialog, which) -> {
                 Intent intent = new Intent(this, RtmpBroadcastService.class);
