@@ -12,6 +12,7 @@ import android.media.MediaPlayer;
 import android.database.Cursor;
 import android.provider.MediaStore;
 import android.content.pm.PackageManager;
+import androidx.activity.ComponentActivity;
 import androidx.camera.core.CameraSelector;
 import androidx.camera.core.Preview;
 import androidx.camera.lifecycle.ProcessCameraProvider;
@@ -28,7 +29,7 @@ import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
-public class MainActivity extends Activity {
+public class MainActivity extends ComponentActivity {
     private static final int REQ_MEDIA = 301;
     private static final int REQ_CAMERA = 302;
     private static final int MEDIA_VIDEO = 1;
@@ -158,11 +159,17 @@ public class MainActivity extends Activity {
         audioButton.setOnClickListener(v -> browseMedia(MEDIA_AUDIO));
         Button cameraButton = smallButton("◉  KAMERA PERANGKAT");
         cameraButton.setOnClickListener(v -> startCameraMode());
+        Button switchCameraButton = smallButton("↻  GANTI KAMERA DEPAN / BELAKANG");
+        switchCameraButton.setOnClickListener(v -> {
+            frontCamera = !frontCamera;
+            if (cameraPreview.getVisibility() == View.VISIBLE) bindCamera();
+        });
         LinearLayout.LayoutParams choiceLp = matchWrap(); choiceLp.topMargin = dp(7);
         playerChoices.addView(imageButton, choiceLp);
         choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(videoButton, choiceLp);
         choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(audioButton, choiceLp);
         choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(cameraButton, choiceLp);
+        choiceLp = matchWrap(); choiceLp.topMargin = dp(6); playerChoices.addView(switchCameraButton, choiceLp);
         LinearLayout.LayoutParams choicesLp = matchWrap(); choicesLp.topMargin = dp(10);
         root.addView(playerChoices, choicesLp);
 
