@@ -24,7 +24,7 @@ FITUR YANG TERSEDIA
 - Siaran dapat tetap berjalan saat aplikasi diminimalkan melalui foreground service dan notifikasi kontrol.
 
 INFORMASI PENTING
-Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dimasukkan pengguna. Build ini belum memiliki integrasi akun atau API resmi YouTube, TikTok, dan Facebook. Siaran latar belakang menggunakan notifikasi layanan; izin notifikasi membantu menampilkan kontrol berhenti.
+Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dimasukkan pengguna. Pengguna harus memasukkan URL server dan Stream Key sendiri. Build ini belum memiliki integrasi akun atau API resmi YouTube, TikTok, dan Facebook. Siaran latar belakang menggunakan notifikasi layanan; izin notifikasi membantu menampilkan kontrol berhenti.
 
 Privasi media: akses galeri dan kamera hanya digunakan setelah izin Android diberikan. Media pilihan diproses untuk pratinjau atau pemutaran lokal.
 
@@ -39,4 +39,4 @@ Video Players & Editors
 - Lengkapi Data safety berdasarkan SDK dan perilaku APK final.
 - Lengkapi content rating dan target audiens.
 - Pastikan URL kebijakan privasi dapat diakses publik.
-- Jangan menyebut aplikasi dapat melakukan live streaming sampai mesin streaming dan integrasi terkait benar-benar dirilis.
+- Jelaskan fitur siaran yang tersedia sebagai siaran manual RTMP/RTMPS; jangan mengklaim integrasi akun/API resmi YouTube, TikTok, atau Facebook.
