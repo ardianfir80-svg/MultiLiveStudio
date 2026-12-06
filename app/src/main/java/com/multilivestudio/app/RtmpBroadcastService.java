@@ -108,8 +108,8 @@ public class RtmpBroadcastService extends Service {
         return new ConnectChecker() {
             @Override public void onConnectionStarted(String url) { publishStatus(label(index) + ": menghubungkan...", false); }
             @Override public void onConnectionSuccess() { publishStatus(label(index) + ": TERHUBUNG", true); }
-            @Override public void onConnectionFailed(String reason) { publishStatus(label(index) + ": gagal — " + reason, false); }
-            @Override public void onDisconnect() { publishStatus(label(index) + ": terputus", false); }
+            @Override public void onConnectionFailed(String reason) { publishStatus(label(index) + ": gagal terhubung. Periksa jaringan dan pengaturan server.", false); }
+            @Override public void onDisconnect() { publishStatus(label(index) + ": koneksi terputus.", false); }
             @Override public void onAuthError() { publishStatus(label(index) + ": Stream Key ditolak", false); }
             @Override public void onAuthSuccess() { publishStatus(label(index) + ": autentikasi berhasil", true); }
         };
