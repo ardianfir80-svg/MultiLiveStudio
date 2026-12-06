@@ -5,6 +5,12 @@ import android.os.*;
 import android.content.*;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.util.Size;
+import android.os.Handler;
+import android.os.Looper;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -48,6 +54,8 @@ public class MainActivity extends ComponentActivity {
     private int pendingMediaType = 0;
     private ProcessCameraProvider cameraProvider;
     private boolean frontCamera = false;
+    private final ExecutorService thumbnailExecutor = Executors.newFixedThreadPool(3);
+    private final Handler thumbnailHandler = new Handler(Looper.getMainLooper());
     private boolean unlockPromptShowing = false;
     private boolean authenticatedThisForeground = false;
     private CheckBox youtube, tiktok, facebook;
@@ -630,31 +638,159 @@ public class MainActivity extends ComponentActivity {
         showMediaLibrary(type);
     }
 
+    private static class MediaItem {
+        final Uri uri;
+        final String name;
+        final long id;
+        MediaItem(Uri uri, String name, long id) {
+            this.uri = uri;
+            this.name = name;
+            this.id = id;
+        }
+    }
+
     private void showMediaLibrary(int type) {
         Uri collection = type == MEDIA_VIDEO ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI :
             type == MEDIA_AUDIO ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
         String[] columns = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME};
         Cursor cursor = null;
-        ArrayList<String> names = new ArrayList<>();
-        ArrayList<Uri> uris = new ArrayList<>();
+        ArrayList<MediaItem> items = new ArrayList<>();
         try {
-            cursor = getContentResolver().query(collection, columns, null, null, MediaStore.MediaColumns.DATE_ADDED + " DESC");
+            cursor = getContentResolver().query(collection, columns, null, null,
+                MediaStore.MediaColumns.DATE_ADDED + " DESC");
             if (cursor != null) while (cursor.moveToNext()) {
-                long id = cursor.getLong(0); String name = cursor.getString(1);
-                names.add(name == null ? "File media" : name);
-                uris.add(Uri.withAppendedPath(collection, String.valueOf(id)));
+                long id = cursor.getLong(0);
+                String name = cursor.getString(1);
+                Uri uri = Uri.withAppendedPath(collection, String.valueOf(id));
+                items.add(new MediaItem(uri, name == null ? "File media" : name, id));
             }
-        } catch (Exception e) { setStatus("Tidak dapat membaca penyimpanan perangkat", false); }
-        finally { if (cursor != null) cursor.close(); }
-        if (uris.isEmpty()) {
+        } catch (Exception e) {
+            setStatus("Tidak dapat membaca penyimpanan perangkat", false);
+        } finally {
+            if (cursor != null) cursor.close();
+        }
+        if (items.isEmpty()) {
             new AlertDialog.Builder(this).setTitle("PENYIMPANAN PERANGKAT")
                 .setMessage("Belum ada file yang ditemukan atau izin penyimpanan belum diberikan.")
-                .setPositiveButton("OK", null).show(); return;
+                .setPositiveButton("OK", null).show();
+            return;
         }
-        String title = type == MEDIA_VIDEO ? "PILIH VIDEO" : type == MEDIA_AUDIO ? "PILIH MUSIK" : "PILIH GAMBAR";
-        new AlertDialog.Builder(this).setTitle(title)
-            .setItems(names.toArray(new String[0]), (dialog, which) -> openMedia(type, uris.get(which)))
-            .setNegativeButton("TUTUP", null).show();
+
+        String title = type == MEDIA_VIDEO ? "PILIH VIDEO" :
+            type == MEDIA_AUDIO ? "PILIH MUSIK" : "PILIH GAMBAR";
+        if (type == MEDIA_AUDIO) {
+            String[] names = new String[items.size()];
+            for (int i = 0; i < items.size(); i++) names[i] = "♫   " + items.get(i).name;
+            new AlertDialog.Builder(this).setTitle(title)
+                .setItems(names, (dialog, which) -> openMedia(type, items.get(which).uri))
+                .setNegativeButton("TUTUP", null).show();
+            return;
+        }
+
+        GridView grid = new GridView(this);
+        grid.setNumColumns(3);
+        grid.setHorizontalSpacing(dp(7));
+        grid.setVerticalSpacing(dp(9));
+        grid.setPadding(dp(10), dp(10), dp(10), dp(10));
+        grid.setClipToPadding(false);
+        grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+        grid.setSelector(android.R.color.transparent);
+        grid.setAdapter(new MediaThumbnailAdapter(items, type));
+        grid.setOnItemClickListener((parent, view, position, id) ->
+            openMedia(type, items.get(position).uri));
+
+        TextView hint = text("Ketuk thumbnail untuk membuka " +
+            (type == MEDIA_VIDEO ? "video" : "gambar") + ".", 11, 0xFF9BB8D7, false);
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.addView(hint, matchWrap());
+        content.addView(grid, new LinearLayout.LayoutParams(-1, dp(430)));
+
+        new AlertDialog.Builder(this).setTitle(title + "  •  " + items.size() + " FILE")
+            .setView(content)
+            .setNegativeButton("TUTUP", null)
+            .show();
+    }
+
+    private class MediaThumbnailAdapter extends android.widget.BaseAdapter {
+        private final ArrayList<MediaItem> items;
+        private final int mediaType;
+
+        MediaThumbnailAdapter(ArrayList<MediaItem> items, int mediaType) {
+            this.items = items;
+            this.mediaType = mediaType;
+        }
+
+        @Override public int getCount() { return items.size(); }
+        @Override public Object getItem(int position) { return items.get(position); }
+        @Override public long getItemId(int position) { return items.get(position).id; }
+
+        @Override public View getView(int position, View convertView, android.view.ViewGroup parent) {
+            LinearLayout cell;
+            ImageView thumbnail;
+            TextView placeholder;
+            TextView filename;
+            if (convertView == null) {
+                cell = new LinearLayout(MainActivity.this);
+                cell.setOrientation(LinearLayout.VERTICAL);
+                cell.setPadding(dp(3), dp(3), dp(3), dp(5));
+                cell.setBackground(round(0xFF10243D, 10, 0xFF244D70, 1));
+
+                FrameLayout imageFrame = new FrameLayout(MainActivity.this);
+                imageFrame.setBackground(round(0xFF071426, 8, 0xFF315477, 1));
+                thumbnail = new ImageView(MainActivity.this);
+                thumbnail.setScaleType(ImageView.ScaleType.CENTER_CROP);
+                imageFrame.addView(thumbnail, new FrameLayout.LayoutParams(-1, -1));
+                placeholder = text(mediaType == MEDIA_VIDEO ? "▶" : "▧", 28, 0xFF9CC8E8, true);
+                placeholder.setGravity(Gravity.CENTER);
+                imageFrame.addView(placeholder, new FrameLayout.LayoutParams(-1, -1));
+                cell.addView(imageFrame, new LinearLayout.LayoutParams(-1, dp(94)));
+                filename = text("", 10, WHITE, false);
+                filename.setMaxLines(2);
+                filename.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                filename.setGravity(Gravity.CENTER_VERTICAL);
+                LinearLayout.LayoutParams nameLp = matchWrap();
+                nameLp.topMargin = dp(4);
+                cell.addView(filename, nameLp);
+                cell.setTag(new Object[]{thumbnail, placeholder, filename});
+            } else {
+                cell = (LinearLayout) convertView;
+                Object[] views = (Object[]) cell.getTag();
+                thumbnail = (ImageView) views[0];
+                placeholder = (TextView) views[1];
+                filename = (TextView) views[2];
+            }
+
+            MediaItem item = items.get(position);
+            thumbnail.setImageDrawable(null);
+            thumbnail.setTag(item.uri.toString());
+            placeholder.setVisibility(View.VISIBLE);
+            filename.setText(item.name);
+
+            thumbnailExecutor.execute(() -> {
+                Bitmap bitmap = null;
+                try {
+                    if (Build.VERSION.SDK_INT >= 29) {
+                        bitmap = getContentResolver().loadThumbnail(item.uri, new Size(dp(240), dp(180)), null);
+                    } else if (mediaType == MEDIA_VIDEO) {
+                        bitmap = MediaStore.Video.Thumbnails.getThumbnail(
+                            getContentResolver(), item.id, MediaStore.Video.Thumbnails.MINI_KIND, null);
+                    } else {
+                        bitmap = MediaStore.Images.Thumbnails.getThumbnail(
+                            getContentResolver(), item.id, MediaStore.Images.Thumbnails.MINI_KIND, null);
+                    }
+                } catch (Exception ignored) { }
+                final Bitmap result = bitmap;
+                thumbnailHandler.post(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (result != null && item.uri.toString().equals(thumbnail.getTag())) {
+                        thumbnail.setImageBitmap(result);
+                        placeholder.setVisibility(View.GONE);
+                    }
+                });
+            });
+            return cell;
+        }
     }
 
     private void openMedia(int type, Uri uri) {
@@ -786,6 +922,7 @@ public class MainActivity extends ComponentActivity {
 
     @Override protected void onDestroy() {
         if (cameraProvider != null) cameraProvider.unbindAll();
+        thumbnailExecutor.shutdownNow();
         super.onDestroy();
     }
 }
