@@ -20,10 +20,10 @@ FITUR YANG TERSEDIA
 - Kontrol musik melalui notifikasi Android (memerlukan izin notifikasi).
 - Pengaturan perangkat dan opsi kunci aplikasi menggunakan keamanan layar perangkat.
 - Penyimpanan lokal alamat RTMP dan Stream Key dengan enkripsi Android Keystore.
-- Siaran manual RTMP/RTMPS ke satu tujuan yang dipilih pengguna.
+- Siaran manual RTMP/RTMPS ke beberapa tujuan yang dipilih pengguna secara bersamaan.
 
 INFORMASI PENTING
-Build saat ini mendukung siaran RTMP/RTMPS manual ke satu tujuan yang dimasukkan pengguna. Build ini belum memiliki integrasi akun atau API resmi YouTube, TikTok, dan Facebook, serta belum mendukung siaran ke beberapa tujuan sekaligus. Untuk menjaga sesi siaran, layar siaran harus tetap aktif pada versi ini.
+Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dimasukkan pengguna. Build ini belum memiliki integrasi akun atau API resmi YouTube, TikTok, dan Facebook. Untuk menjaga sesi siaran, layar siaran harus tetap aktif pada versi ini.
 
 Privasi media: akses galeri dan kamera hanya digunakan setelah izin Android diberikan. Media pilihan diproses untuk pratinjau atau pemutaran lokal.
 
