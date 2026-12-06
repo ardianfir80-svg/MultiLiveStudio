@@ -936,11 +936,7 @@ public class MainActivity extends ComponentActivity {
             setStatus("Gambar dibuka dari penyimpanan perangkat", true);
         } else {
             musicUri = uri;
-            Intent playback = new Intent(this, PlaybackService.class);
-            playback.setAction(PlaybackService.ACTION_PLAY);
-            playback.putExtra(PlaybackService.EXTRA_URI, uri.toString());
-            if (Build.VERSION.SDK_INT >= 26) startForegroundService(playback); else startService(playback);
-            setStatus("Musik diputar — tetap berjalan di latar belakang", true);
+            playMusic();
         }
     }
 
