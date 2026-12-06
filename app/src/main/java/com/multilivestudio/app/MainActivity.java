@@ -27,7 +27,7 @@ public class MainActivity extends Activity {
     private final int WHITE = Color.WHITE;
     private VideoView video;
     private MediaPlayer music;
-    private TextView status;
+    private TextView status, previewPlaceholder;
     private Uri videoUri;
     private CheckBox youtube, tiktok, facebook;
     private boolean youtubeSelected, tiktokSelected, facebookSelected;
@@ -111,10 +111,10 @@ public class MainActivity extends Activity {
         video = new VideoView(this);
         video.setOnCompletionListener(mp -> video.start());
         preview.addView(video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        TextView previewLabel = text("VIDEO BELUM DIPILIH", 12, 0xFF9BB8D7, true);
-        previewLabel.setGravity(Gravity.CENTER);
+        previewPlaceholder = text("VIDEO BELUM DIPILIH", 12, 0xFF9BB8D7, true);
+        previewPlaceholder.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams previewLabelLp = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
-        preview.addView(previewLabel, previewLabelLp);
+        preview.addView(previewPlaceholder, previewLabelLp);
         LinearLayout.LayoutParams previewLp = matchWrap();
         previewLp.height = dp(220);
         previewLp.topMargin = dp(10);
@@ -457,6 +457,7 @@ public class MainActivity extends Activity {
         if (uri == null) return;
         if (requestCode == PICK_VIDEO) {
             videoUri = uri;
+            previewPlaceholder.setVisibility(View.GONE);
             video.setVideoURI(uri);
             setStatus("Video berhasil dipilih", true);
         } else if (requestCode == PICK_MUSIC) {
