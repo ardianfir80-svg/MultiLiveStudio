@@ -28,6 +28,8 @@ public class BroadcastActivity extends ComponentActivity {
     private TextView status;
     private ArrayList<String> urls;
     private ArrayList<String> labels;
+    private String videoUri;
+    private String musicUri;
     private boolean bound = false;
     private boolean notificationPermissionRequested = false;
 
@@ -49,6 +51,8 @@ public class BroadcastActivity extends ComponentActivity {
         super.onCreate(state);
         urls = getIntent().getStringArrayListExtra(EXTRA_URLS);
         labels = getIntent().getStringArrayListExtra(EXTRA_LABELS);
+        videoUri = getIntent().getStringExtra(RtmpBroadcastService.EXTRA_VIDEO_URI);
+        musicUri = getIntent().getStringExtra(RtmpBroadcastService.EXTRA_MUSIC_URI);
         if (urls == null || urls.isEmpty() || labels == null || labels.size() != urls.size()) {
             Toast.makeText(this, "Pilih dan atur minimal satu tujuan RTMP terlebih dahulu.", Toast.LENGTH_LONG).show();
             finish();
@@ -182,6 +186,8 @@ public class BroadcastActivity extends ComponentActivity {
                 intent.setAction(RtmpBroadcastService.ACTION_START);
                 intent.putStringArrayListExtra(RtmpBroadcastService.EXTRA_URLS, urls);
                 intent.putStringArrayListExtra(RtmpBroadcastService.EXTRA_LABELS, labels);
+                if (videoUri != null) intent.putExtra(RtmpBroadcastService.EXTRA_VIDEO_URI, videoUri);
+                if (musicUri != null) intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_URI, musicUri);
                 if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(this, intent);
                 else startService(intent);
                 updateStatus("Menyiapkan encoder dan menghubungkan semua tujuan...", false);
