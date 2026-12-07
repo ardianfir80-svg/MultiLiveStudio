@@ -37,6 +37,11 @@ This plan must be run on physical Android devices before public release. Automat
 - [ ] Test Wi-Fi to mobile data transition, weak upload, packet loss, and reconnect.
 - [ ] Confirm Stream Keys are never printed in logs, notifications, or user-facing errors.
 
+## Regression checks added during implementation
+- [ ] Stop a screen/game broadcast, then start a second screen/game broadcast without force-stopping the app; verify the second session can be stopped normally.
+- [ ] Configure two RTMP destinations; verify each destination keeps its own connecting/connected/failed/auth-rejected/disconnected state and one destination's callback does not overwrite the others.
+- [ ] Reconnect after one destination fails while another remains connected; verify the displayed aggregate count is accurate.
+
 ## Security and lifecycle
 - [ ] Enable app lock and verify it on cold launch and after returning from background.
 - [ ] Verify app lock behavior after cancelling device credential prompt.
