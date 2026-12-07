@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.pm.ServiceInfo;
 import android.os.Binder;
 import android.os.Build;
@@ -13,6 +14,9 @@ import android.os.IBinder;
 import com.pedro.common.ConnectChecker;
 import com.pedro.encoder.input.video.CameraHelper;
 import com.pedro.library.multiple.MultiCamera2;
+import com.pedro.library.multiple.MultiFromFile;
+import com.pedro.encoder.input.decoder.VideoDecoderInterface;
+import com.pedro.encoder.input.decoder.AudioDecoderInterface;
 import com.pedro.library.multiple.MultiType;
 import com.pedro.library.view.OpenGlView;
 import java.util.ArrayList;
@@ -22,6 +26,8 @@ public class RtmpBroadcastService extends Service {
     public static final String ACTION_STOP = "com.multilivestudio.app.RTMP_STOP";
     public static final String EXTRA_URLS = "rtmp_urls";
     public static final String EXTRA_LABELS = "rtmp_labels";
+    public static final String EXTRA_VIDEO_URI = "broadcast_video_uri";
+    public static final String EXTRA_MUSIC_URI = "broadcast_music_uri";
     private static final String CHANNEL = "mls_rtmp_broadcast";
     private static final int NOTIFICATION_ID = 7201;
 
@@ -35,6 +41,9 @@ public class RtmpBroadcastService extends Service {
 
     private final IBinder binder = new LocalBinder();
     private MultiCamera2 streamer;
+    private MultiFromFile fileStreamer;
+    private String videoUri;
+    private String musicUri;
     private ArrayList<String> urls = new ArrayList<>();
     private ArrayList<String> labels = new ArrayList<>();
     private OpenGlView previewView;
@@ -54,6 +63,8 @@ public class RtmpBroadcastService extends Service {
         } else if (ACTION_START.equals(intent.getAction())) {
             ArrayList<String> newUrls = intent.getStringArrayListExtra(EXTRA_URLS);
             ArrayList<String> newLabels = intent.getStringArrayListExtra(EXTRA_LABELS);
+            videoUri = intent.getStringExtra(EXTRA_VIDEO_URI);
+            musicUri = intent.getStringExtra(EXTRA_MUSIC_URI);
             startStreaming(newUrls, newLabels);
         }
         return START_NOT_STICKY;
@@ -79,6 +90,10 @@ public class RtmpBroadcastService extends Service {
         labels = new ArrayList<>(newLabels);
         startForegroundNotification();
         try {
+            if (videoUri != null && !videoUri.isEmpty()) {
+                startFileStreaming();
+                return;
+            }
             ConnectChecker[] checkers = new ConnectChecker[urls.size()];
             for (int i = 0; i < checkers.length; i++) checkers[i] = createChecker(i);
             streamer = new MultiCamera2(this, checkers, null, null, null);
@@ -104,6 +119,51 @@ public class RtmpBroadcastService extends Service {
         }
     }
 
+
+    /**
+     * Streams a local video file to every configured RTMP destination. A selected
+     * music URI replaces the video's audio track in the outgoing stream.
+     */
+    private void startFileStreaming() {
+        try {
+            ConnectChecker[] checkers = new ConnectChecker[urls.size()];
+            for (int i = 0; i < checkers.length; i++) checkers[i] = createChecker(i);
+            fileStreamer = new MultiFromFile(
+                this,
+                new VideoDecoderInterface() {
+                    @Override public void onVideoDecoderFinished() {
+                        publishStatus("Pemutaran video selesai.", true);
+                    }
+                },
+                new AudioDecoderInterface() {
+                    @Override public void onAudioDecoderFinished() {
+                        publishStatus("Pemutaran audio selesai.", true);
+                    }
+                },
+                checkers, null, null, null
+            );
+            fileStreamer.setLoopMode(true);
+            Uri video = Uri.parse(videoUri);
+            if (!fileStreamer.prepareVideo(this, video)) {
+                throw new IllegalStateException("Video tidak dapat disiapkan untuk encoder");
+            }
+            Uri audio = musicUri != null && !musicUri.isEmpty() ? Uri.parse(musicUri) : video;
+            if (!fileStreamer.prepareAudio(this, audio)) {
+                throw new IllegalStateException("Audio tidak dapat disiapkan untuk encoder");
+            }
+            if (previewView != null) fileStreamer.replaceView(previewView);
+            for (int i = 0; i < urls.size(); i++) {
+                fileStreamer.startStream(MultiType.RTMP, i, urls.get(i));
+            }
+            publishStatus(musicUri != null && !musicUri.isEmpty()
+                ? "Siaran video + musik aktif. Audio keluaran memakai trek musik terpilih."
+                : "Siaran video aktif dengan audio bawaan video.", true);
+        } catch (Exception e) {
+            publishStatus("Gagal menyiapkan siaran media: " + safeMessage(e), false);
+            stopStreaming();
+        }
+    }
+
     private ConnectChecker createChecker(int index) {
         return new ConnectChecker() {
             @Override public void onConnectionStarted(String url) { publishStatus(label(index) + ": menghubungkan...", false); }
@@ -125,6 +185,10 @@ public class RtmpBroadcastService extends Service {
             try { streamer.replaceView(view); }
             catch (Exception e) { publishStatus("Tidak dapat menampilkan pratinjau: " + safeMessage(e), false); }
         }
+        if (fileStreamer != null && fileStreamer.isStreaming() && view != null) {
+            try { fileStreamer.replaceView(view); }
+            catch (Exception e) { publishStatus("Tidak dapat menampilkan pratinjau media.", false); }
+        }
     }
 
     public void detachPreview() {
@@ -132,6 +196,10 @@ public class RtmpBroadcastService extends Service {
         if (streamer != null && streamer.isStreaming()) {
             try { streamer.replaceView(this); }
             catch (Exception e) { publishStatus("Pratinjau dilepas; siaran tetap berjalan.", true); }
+        }
+        if (fileStreamer != null && fileStreamer.isStreaming()) {
+            try { fileStreamer.replaceView(this); }
+            catch (Exception e) { publishStatus("Pratinjau media dilepas; siaran tetap berjalan.", true); }
         }
     }
 
@@ -142,7 +210,8 @@ public class RtmpBroadcastService extends Service {
     }
 
     public boolean isStreaming() {
-        return streamer != null && streamer.isStreaming();
+        return (streamer != null && streamer.isStreaming()) ||
+            (fileStreamer != null && fileStreamer.isStreaming());
     }
 
     public void setStatusListener(StatusListener statusListener) {
@@ -159,6 +228,13 @@ public class RtmpBroadcastService extends Service {
     }
 
     private void stopEncoderOnly() {
+        if (fileStreamer != null) {
+            try {
+                for (int i = 0; i < urls.size(); i++) fileStreamer.stopStream(MultiType.RTMP, i);
+                if (fileStreamer.isStreaming()) fileStreamer.stopStream();
+            } catch (Exception ignored) { }
+            fileStreamer = null;
+        }
         if (streamer != null) {
             try {
                 for (int i = 0; i < urls.size(); i++) streamer.stopStream(MultiType.RTMP, i);
