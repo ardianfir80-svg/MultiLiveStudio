@@ -411,6 +411,10 @@ public class MainActivity extends ComponentActivity {
         Intent intent = new Intent(this, BroadcastActivity.class);
         intent.putStringArrayListExtra(BroadcastActivity.EXTRA_URLS, urls);
         intent.putStringArrayListExtra(BroadcastActivity.EXTRA_LABELS, labels);
+        // A selected local video becomes the broadcast source. Music, when selected,
+        // supplies the outgoing audio track. Camera mode remains the default without video.
+        if (videoUri != null) intent.putExtra(RtmpBroadcastService.EXTRA_VIDEO_URI, videoUri.toString());
+        if (musicUri != null) intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_URI, musicUri.toString());
         startActivity(intent);
     }
 
