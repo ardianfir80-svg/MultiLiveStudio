@@ -247,8 +247,10 @@ public class RtmpBroadcastService extends Service {
     private void startForegroundNotification() {
         Notification notification = buildNotification();
         if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(NOTIFICATION_ID, notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+            int foregroundType = (videoUri != null && !videoUri.isEmpty())
+                ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                : ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+            startForeground(NOTIFICATION_ID, notification, foregroundType);
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }
