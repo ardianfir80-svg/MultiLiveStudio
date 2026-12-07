@@ -148,16 +148,17 @@ public class RtmpBroadcastService extends Service {
                 throw new IllegalStateException("Video tidak dapat disiapkan untuk encoder");
             }
             Uri audio = musicUri != null && !musicUri.isEmpty() ? Uri.parse(musicUri) : video;
-            if (!fileStreamer.prepareAudio(this, audio)) {
-                throw new IllegalStateException("Audio tidak dapat disiapkan untuk encoder");
+            boolean audioOk = fileStreamer.prepareAudio(this, audio);
+            if (!audioOk && musicUri != null && !musicUri.isEmpty()) {
+                throw new IllegalStateException("File musik tidak dapat disiapkan untuk encoder");
             }
             if (previewView != null) fileStreamer.replaceView(previewView);
             for (int i = 0; i < urls.size(); i++) {
                 fileStreamer.startStream(MultiType.RTMP, i, urls.get(i));
             }
             publishStatus(musicUri != null && !musicUri.isEmpty()
-                ? "Siaran video + musik aktif. Audio keluaran memakai trek musik terpilih."
-                : "Siaran video aktif dengan audio bawaan video.", true);
+                ? "Siaran video + musik aktif. Audio keluaran memakai trek musik terpilih (bukan campuran dengan audio video)."
+                : (audioOk ? "Siaran video aktif dengan audio bawaan video." : "Siaran video aktif tanpa audio; file tidak memiliki trek audio yang dapat dibaca."), true);
         } catch (Exception e) {
             publishStatus("Gagal menyiapkan siaran media: " + safeMessage(e), false);
             stopStreaming();
