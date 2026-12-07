@@ -373,6 +373,14 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void launchBroadcast() {
+        if (videoUri == null && musicUri != null) {
+            new AlertDialog.Builder(this)
+                .setTitle("SUMBER MUSIK BELUM SIAP")
+                .setMessage("Siaran kamera + musik dan siaran musik saja belum tersedia pada tahap ini. Untuk menghindari musik terpilih tetapi tidak ikut terkirim, hentikan/pilih ulang musik atau pilih video terlebih dahulu.")
+                .setPositiveButton("MENGERTI", null)
+                .show();
+            return;
+        }
         ArrayList<String> platforms = new ArrayList<>();
         if (youtubeSelected) platforms.add("youtube");
         if (tiktokSelected) platforms.add("tiktok");
