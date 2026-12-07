@@ -58,8 +58,13 @@ public class ScreenBroadcastService extends Service {
 
     private void startBroadcast(Intent intent) {
         // A service instance can receive another START before Android destroys it.
-        // Release the previous encoder without calling stopSelf(), then reset lifecycle state.
-        if (streamer != null) releaseCurrentStream();
+        // Suppress the old projection's onStop callback while replacing its resources.
+        if (streamer != null || projection != null) {
+            stopped = true;
+            releaseCurrentStream();
+            try { if (projection != null) projection.stop(); } catch (Exception ignored) { }
+            projection = null;
+        }
         stopped = false;
         urls = intent.getStringArrayListExtra(EXTRA_URLS);
         labels = intent.getStringArrayListExtra(EXTRA_LABELS);
