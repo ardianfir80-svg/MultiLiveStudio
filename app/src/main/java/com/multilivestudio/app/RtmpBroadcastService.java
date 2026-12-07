@@ -46,6 +46,7 @@ public class RtmpBroadcastService extends Service {
     private String musicUri;
     private ArrayList<String> urls = new ArrayList<>();
     private ArrayList<String> labels = new ArrayList<>();
+    private final ArrayList<String> destinationStates = new ArrayList<>();
     private OpenGlView previewView;
     private StatusListener listener;
     private String lastStatus = "Siaran belum dimulai";
@@ -88,6 +89,10 @@ public class RtmpBroadcastService extends Service {
         stopEncoderOnly();
         urls = new ArrayList<>(newUrls);
         labels = new ArrayList<>(newLabels);
+        synchronized (destinationStates) {
+            destinationStates.clear();
+            for (int i = 0; i < urls.size(); i++) destinationStates.add("menunggu koneksi");
+        }
         startForegroundNotification();
         try {
             if (videoUri != null && !videoUri.isEmpty()) {
@@ -167,13 +172,31 @@ public class RtmpBroadcastService extends Service {
 
     private ConnectChecker createChecker(int index) {
         return new ConnectChecker() {
-            @Override public void onConnectionStarted(String url) { publishStatus(label(index) + ": menghubungkan...", false); }
-            @Override public void onConnectionSuccess() { publishStatus(label(index) + ": TERHUBUNG", true); }
-            @Override public void onConnectionFailed(String reason) { publishStatus(label(index) + ": gagal terhubung. Periksa jaringan dan pengaturan server.", false); }
-            @Override public void onDisconnect() { publishStatus(label(index) + ": koneksi terputus.", false); }
-            @Override public void onAuthError() { publishStatus(label(index) + ": Stream Key ditolak", false); }
-            @Override public void onAuthSuccess() { publishStatus(label(index) + ": autentikasi berhasil", true); }
+            @Override public void onConnectionStarted(String url) { publishDestinationStatus(index, "menghubungkan"); }
+            @Override public void onConnectionSuccess() { publishDestinationStatus(index, "TERHUBUNG"); }
+            @Override public void onConnectionFailed(String reason) { publishDestinationStatus(index, "gagal terhubung — periksa jaringan/server"); }
+            @Override public void onDisconnect() { publishDestinationStatus(index, "koneksi terputus"); }
+            @Override public void onAuthError() { publishDestinationStatus(index, "Stream Key ditolak"); }
+            @Override public void onAuthSuccess() { publishDestinationStatus(index, "autentikasi berhasil"); }
         };
+    }
+
+    private void publishDestinationStatus(int index, String state) {
+        StringBuilder summary = new StringBuilder();
+        int connected = 0;
+        boolean allConnected = true;
+        synchronized (destinationStates) {
+            if (index < 0 || index >= destinationStates.size()) return;
+            destinationStates.set(index, state);
+            for (int i = 0; i < destinationStates.size(); i++) {
+                String current = destinationStates.get(i);
+                if ("TERHUBUNG".equals(current) || "autentikasi berhasil".equals(current)) connected++;
+                else allConnected = false;
+                if (summary.length() > 0) summary.append(" • ");
+                summary.append(label(i)).append(": ").append(current);
+            }
+        }
+        publishStatus("Tujuan terhubung " + connected + "/" + urls.size() + " — " + summary, allConnected);
     }
 
     private String label(int index) {
