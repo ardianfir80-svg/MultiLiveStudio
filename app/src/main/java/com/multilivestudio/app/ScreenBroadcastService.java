@@ -57,7 +57,15 @@ public class ScreenBroadcastService extends Service {
     }
 
     private void startBroadcast(Intent intent) {
-        if (streamer != null) stopBroadcast();
+        // A service instance can receive another START before Android destroys it.
+        // Suppress the old projection's onStop callback while replacing its resources.
+        if (streamer != null || projection != null) {
+            stopped = true;
+            releaseCurrentStream();
+            try { if (projection != null) projection.stop(); } catch (Exception ignored) { }
+            projection = null;
+        }
+        stopped = false;
         urls = intent.getStringArrayListExtra(EXTRA_URLS);
         labels = intent.getStringArrayListExtra(EXTRA_LABELS);
         int resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0);
@@ -122,9 +130,7 @@ public class ScreenBroadcastService extends Service {
         return index >= 0 && index < labels.size() ? labels.get(index).toUpperCase() : "RTMP";
     }
 
-    private void stopBroadcast() {
-        if (stopped) return;
-        stopped = true;
+    private void releaseCurrentStream() {
         try {
             if (streamer != null) {
                 for (int i = 0; i < urls.size(); i++) {
@@ -134,6 +140,12 @@ public class ScreenBroadcastService extends Service {
                 streamer = null;
             }
         } catch (Exception ignored) { }
+    }
+
+    private void stopBroadcast() {
+        if (stopped) return;
+        stopped = true;
+        releaseCurrentStream();
         try { if (projection != null) { projection.stop(); projection = null; } } catch (Exception ignored) { }
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE); else stopForeground(true);
         stopSelf();

@@ -28,6 +28,8 @@ public class BroadcastActivity extends ComponentActivity {
     private TextView status;
     private ArrayList<String> urls;
     private ArrayList<String> labels;
+    private String videoUri;
+    private String musicUri;
     private boolean bound = false;
     private boolean notificationPermissionRequested = false;
 
@@ -49,6 +51,8 @@ public class BroadcastActivity extends ComponentActivity {
         super.onCreate(state);
         urls = getIntent().getStringArrayListExtra(EXTRA_URLS);
         labels = getIntent().getStringArrayListExtra(EXTRA_LABELS);
+        videoUri = getIntent().getStringExtra(RtmpBroadcastService.EXTRA_VIDEO_URI);
+        musicUri = getIntent().getStringExtra(RtmpBroadcastService.EXTRA_MUSIC_URI);
         if (urls == null || urls.isEmpty() || labels == null || labels.size() != urls.size()) {
             Toast.makeText(this, "Pilih dan atur minimal satu tujuan RTMP terlebih dahulu.", Toast.LENGTH_LONG).show();
             finish();
@@ -110,6 +114,7 @@ public class BroadcastActivity extends ComponentActivity {
         Button switchCamera = new Button(this);
         switchCamera.setText("GANTI KAMERA DEPAN / BELAKANG");
         switchCamera.setOnClickListener(v -> switchCamera());
+        switchCamera.setVisibility(videoUri != null ? android.view.View.GONE : android.view.View.VISIBLE);
         root.addView(switchCamera, new LinearLayout.LayoutParams(-1, -2));
 
         Button stop = new Button(this);
@@ -118,7 +123,9 @@ public class BroadcastActivity extends ComponentActivity {
         root.addView(stop, new LinearLayout.LayoutParams(-1, -2));
 
         TextView note = new TextView(this);
-        note.setText("Saat Anda menekan MULAI, video kamera dan audio mikrofon akan dikirim ke semua server yang dipilih. Satu encoder digunakan untuk semua tujuan. Siaran tetap berjalan saat aplikasi diminimalkan; gunakan notifikasi untuk menghentikannya. Gunakan RTMPS bila tersedia.");
+        note.setText(videoUri != null
+            ? "SUMBER: VIDEO DARI FILE" + (musicUri != null ? " + AUDIO DARI FILE MUSIK" : " + AUDIO VIDEO") + ". File dikirim langsung ke encoder tanpa screen capture. Siaran tetap berjalan saat aplikasi diminimalkan."
+            : "SUMBER: KAMERA + MIKROFON. Video kamera dan audio mikrofon dikirim ke semua server yang dipilih. Satu encoder digunakan untuk semua tujuan. Gunakan RTMPS bila tersedia.");
         note.setTextColor(0xFF9BB8D7);
         note.setTextSize(11);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
@@ -147,8 +154,9 @@ public class BroadcastActivity extends ComponentActivity {
     }
 
     private boolean hasStreamPermissions() {
-        return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-            && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        return videoUri != null ||
+            (ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+            && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED);
     }
 
     private void startBroadcast() {
@@ -162,7 +170,9 @@ public class BroadcastActivity extends ComponentActivity {
             requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQUEST_STREAM_PERMISSIONS);
             return;
         }
-        String confirmation = "Video kamera dan audio mikrofon akan dikirim ke semua server RTMP yang Anda pilih. Siaran dapat berlanjut saat aplikasi diminimalkan sampai Anda menghentikannya melalui aplikasi atau notifikasi. Lanjutkan?";
+        String confirmation = videoUri != null
+            ? "File video" + (musicUri != null ? " dan file musik" : "") + " akan dikirim ke semua server RTMP yang Anda pilih. Tidak ada screen capture. Lanjutkan?"
+            : "Video kamera dan audio mikrofon akan dikirim ke semua server RTMP yang Anda pilih. Lanjutkan?";
         boolean hasUnencryptedRtmp = false;
         for (String endpoint : urls) {
             if (endpoint.regionMatches(true, 0, "rtmp://", 0, 7)) {
@@ -182,6 +192,8 @@ public class BroadcastActivity extends ComponentActivity {
                 intent.setAction(RtmpBroadcastService.ACTION_START);
                 intent.putStringArrayListExtra(RtmpBroadcastService.EXTRA_URLS, urls);
                 intent.putStringArrayListExtra(RtmpBroadcastService.EXTRA_LABELS, labels);
+                if (videoUri != null) intent.putExtra(RtmpBroadcastService.EXTRA_VIDEO_URI, videoUri);
+                if (musicUri != null) intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_URI, musicUri);
                 if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(this, intent);
                 else startService(intent);
                 updateStatus("Menyiapkan encoder dan menghubungkan semua tujuan...", false);

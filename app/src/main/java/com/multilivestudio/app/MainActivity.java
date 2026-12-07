@@ -373,6 +373,14 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void launchBroadcast() {
+        if (videoUri == null && musicUri != null) {
+            new AlertDialog.Builder(this)
+                .setTitle("SUMBER MUSIK BELUM SIAP")
+                .setMessage("Siaran kamera + musik dan siaran musik saja belum tersedia pada tahap ini. Untuk menghindari musik terpilih tetapi tidak ikut terkirim, hentikan/pilih ulang musik atau pilih video terlebih dahulu.")
+                .setPositiveButton("MENGERTI", null)
+                .show();
+            return;
+        }
         ArrayList<String> platforms = new ArrayList<>();
         if (youtubeSelected) platforms.add("youtube");
         if (tiktokSelected) platforms.add("tiktok");
@@ -411,6 +419,10 @@ public class MainActivity extends ComponentActivity {
         Intent intent = new Intent(this, BroadcastActivity.class);
         intent.putStringArrayListExtra(BroadcastActivity.EXTRA_URLS, urls);
         intent.putStringArrayListExtra(BroadcastActivity.EXTRA_LABELS, labels);
+        // A selected local video becomes the broadcast source. Music, when selected,
+        // supplies the outgoing audio track. Camera mode remains the default without video.
+        if (videoUri != null) intent.putExtra(RtmpBroadcastService.EXTRA_VIDEO_URI, videoUri.toString());
+        if (musicUri != null) intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_URI, musicUri.toString());
         startActivity(intent);
     }
 

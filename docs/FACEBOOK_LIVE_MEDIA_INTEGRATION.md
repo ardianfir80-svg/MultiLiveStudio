@@ -66,6 +66,19 @@ Phase 2: Official Meta account workflow (separate work)
 8. No stream key appears in logs, crash reports, notifications, screenshots, or exported diagnostics.
 9. Test on at least two Android devices and verify background operation, audio focus, thermal behavior, network loss/reconnect, and stop behavior.
 
-## Current status
+## Current implementation status (partial)
 
-**Not implemented yet.** This document records the approved scope and engineering requirements. Existing RTMP camera streaming must not be represented as video-player/music-player broadcast integration.
+The media-file RTMP path has been added on branch `feature/media-source-rtmp`:
+- When a local video URI is selected, the broadcast service uses RootEncoder `MultiFromFile` and sends the decoded file video to the same configured RTMP destinations. This is a media decoder/encoder path, not Android screen capture.
+- If a music URI is also selected, its audio track is used as the outgoing audio source while the selected video supplies the picture. This currently **replaces** the video's original audio; it is not a simultaneous PCM mix.
+- If no music is selected, the video file's own audio track is used when present; a video with no audio track can be sent without audio.
+- The existing camera + microphone RTMP path remains available when no video file is selected.
+- The file broadcast uses the mediaPlayback foreground-service type; camera/microphone permissions are not required for this file-source path.
+
+Still not implemented / not verified:
+- Camera + music mixing and music-only broadcast with a generated visual.
+- Simultaneous mixing of original video audio + background music, independent outgoing video/music gain and mute controls.
+- A receiver-side LIVE test on Facebook, TikTok, Instagram, or YouTube, and physical-device validation.
+- Platform OAuth/API integrations. Destinations remain manually configured RTMP/RTMPS server + stream key, subject to each platform/account's eligibility.
+
+Do not represent the overall requested integration as complete until the remaining items above are implemented, the Android build passes, and receiver-side tests have been completed.

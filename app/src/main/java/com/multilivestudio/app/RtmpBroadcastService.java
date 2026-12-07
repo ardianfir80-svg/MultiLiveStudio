@@ -6,6 +6,7 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.net.Uri;
 import android.content.pm.ServiceInfo;
 import android.os.Binder;
 import android.os.Build;
@@ -13,6 +14,9 @@ import android.os.IBinder;
 import com.pedro.common.ConnectChecker;
 import com.pedro.encoder.input.video.CameraHelper;
 import com.pedro.library.multiple.MultiCamera2;
+import com.pedro.library.multiple.MultiFromFile;
+import com.pedro.encoder.input.decoder.VideoDecoderInterface;
+import com.pedro.encoder.input.decoder.AudioDecoderInterface;
 import com.pedro.library.multiple.MultiType;
 import com.pedro.library.view.OpenGlView;
 import java.util.ArrayList;
@@ -22,6 +26,8 @@ public class RtmpBroadcastService extends Service {
     public static final String ACTION_STOP = "com.multilivestudio.app.RTMP_STOP";
     public static final String EXTRA_URLS = "rtmp_urls";
     public static final String EXTRA_LABELS = "rtmp_labels";
+    public static final String EXTRA_VIDEO_URI = "broadcast_video_uri";
+    public static final String EXTRA_MUSIC_URI = "broadcast_music_uri";
     private static final String CHANNEL = "mls_rtmp_broadcast";
     private static final int NOTIFICATION_ID = 7201;
 
@@ -35,8 +41,12 @@ public class RtmpBroadcastService extends Service {
 
     private final IBinder binder = new LocalBinder();
     private MultiCamera2 streamer;
+    private MultiFromFile fileStreamer;
+    private String videoUri;
+    private String musicUri;
     private ArrayList<String> urls = new ArrayList<>();
     private ArrayList<String> labels = new ArrayList<>();
+    private final ArrayList<String> destinationStates = new ArrayList<>();
     private OpenGlView previewView;
     private StatusListener listener;
     private String lastStatus = "Siaran belum dimulai";
@@ -54,6 +64,8 @@ public class RtmpBroadcastService extends Service {
         } else if (ACTION_START.equals(intent.getAction())) {
             ArrayList<String> newUrls = intent.getStringArrayListExtra(EXTRA_URLS);
             ArrayList<String> newLabels = intent.getStringArrayListExtra(EXTRA_LABELS);
+            videoUri = intent.getStringExtra(EXTRA_VIDEO_URI);
+            musicUri = intent.getStringExtra(EXTRA_MUSIC_URI);
             startStreaming(newUrls, newLabels);
         }
         return START_NOT_STICKY;
@@ -77,8 +89,16 @@ public class RtmpBroadcastService extends Service {
         stopEncoderOnly();
         urls = new ArrayList<>(newUrls);
         labels = new ArrayList<>(newLabels);
+        synchronized (destinationStates) {
+            destinationStates.clear();
+            for (int i = 0; i < urls.size(); i++) destinationStates.add("menunggu koneksi");
+        }
         startForegroundNotification();
         try {
+            if (videoUri != null && !videoUri.isEmpty()) {
+                startFileStreaming();
+                return;
+            }
             ConnectChecker[] checkers = new ConnectChecker[urls.size()];
             for (int i = 0; i < checkers.length; i++) checkers[i] = createChecker(i);
             streamer = new MultiCamera2(this, checkers, null, null, null);
@@ -104,15 +124,79 @@ public class RtmpBroadcastService extends Service {
         }
     }
 
+
+    /**
+     * Streams a local video file to every configured RTMP destination. A selected
+     * music URI replaces the video's audio track in the outgoing stream.
+     */
+    private void startFileStreaming() {
+        try {
+            ConnectChecker[] checkers = new ConnectChecker[urls.size()];
+            for (int i = 0; i < checkers.length; i++) checkers[i] = createChecker(i);
+            fileStreamer = new MultiFromFile(
+                this,
+                new VideoDecoderInterface() {
+                    @Override public void onVideoDecoderFinished() {
+                        publishStatus("Pemutaran video selesai.", true);
+                    }
+                },
+                new AudioDecoderInterface() {
+                    @Override public void onAudioDecoderFinished() {
+                        publishStatus("Pemutaran audio selesai.", true);
+                    }
+                },
+                checkers, null, null, null
+            );
+            fileStreamer.setLoopMode(true);
+            Uri video = Uri.parse(videoUri);
+            if (!fileStreamer.prepareVideo(this, video)) {
+                throw new IllegalStateException("Video tidak dapat disiapkan untuk encoder");
+            }
+            Uri audio = musicUri != null && !musicUri.isEmpty() ? Uri.parse(musicUri) : video;
+            boolean audioOk = fileStreamer.prepareAudio(this, audio);
+            if (!audioOk && musicUri != null && !musicUri.isEmpty()) {
+                throw new IllegalStateException("File musik tidak dapat disiapkan untuk encoder");
+            }
+            if (previewView != null) fileStreamer.replaceView(previewView);
+            for (int i = 0; i < urls.size(); i++) {
+                fileStreamer.startStream(MultiType.RTMP, i, urls.get(i));
+            }
+            publishStatus(musicUri != null && !musicUri.isEmpty()
+                ? "Siaran video + musik aktif. Audio keluaran memakai trek musik terpilih (bukan campuran dengan audio video)."
+                : (audioOk ? "Siaran video aktif dengan audio bawaan video." : "Siaran video aktif tanpa audio; file tidak memiliki trek audio yang dapat dibaca."), true);
+        } catch (Exception e) {
+            publishStatus("Gagal menyiapkan siaran media: " + safeMessage(e), false);
+            stopStreaming();
+        }
+    }
+
     private ConnectChecker createChecker(int index) {
         return new ConnectChecker() {
-            @Override public void onConnectionStarted(String url) { publishStatus(label(index) + ": menghubungkan...", false); }
-            @Override public void onConnectionSuccess() { publishStatus(label(index) + ": TERHUBUNG", true); }
-            @Override public void onConnectionFailed(String reason) { publishStatus(label(index) + ": gagal terhubung. Periksa jaringan dan pengaturan server.", false); }
-            @Override public void onDisconnect() { publishStatus(label(index) + ": koneksi terputus.", false); }
-            @Override public void onAuthError() { publishStatus(label(index) + ": Stream Key ditolak", false); }
-            @Override public void onAuthSuccess() { publishStatus(label(index) + ": autentikasi berhasil", true); }
+            @Override public void onConnectionStarted(String url) { publishDestinationStatus(index, "menghubungkan"); }
+            @Override public void onConnectionSuccess() { publishDestinationStatus(index, "TERHUBUNG"); }
+            @Override public void onConnectionFailed(String reason) { publishDestinationStatus(index, "gagal terhubung — periksa jaringan/server"); }
+            @Override public void onDisconnect() { publishDestinationStatus(index, "koneksi terputus"); }
+            @Override public void onAuthError() { publishDestinationStatus(index, "Stream Key ditolak"); }
+            @Override public void onAuthSuccess() { publishDestinationStatus(index, "autentikasi berhasil"); }
         };
+    }
+
+    private void publishDestinationStatus(int index, String state) {
+        StringBuilder summary = new StringBuilder();
+        int connected = 0;
+        boolean allConnected = true;
+        synchronized (destinationStates) {
+            if (index < 0 || index >= destinationStates.size()) return;
+            destinationStates.set(index, state);
+            for (int i = 0; i < destinationStates.size(); i++) {
+                String current = destinationStates.get(i);
+                if ("TERHUBUNG".equals(current) || "autentikasi berhasil".equals(current)) connected++;
+                else allConnected = false;
+                if (summary.length() > 0) summary.append(" • ");
+                summary.append(label(i)).append(": ").append(current);
+            }
+        }
+        publishStatus("Tujuan terhubung " + connected + "/" + urls.size() + " — " + summary, allConnected);
     }
 
     private String label(int index) {
@@ -125,6 +209,10 @@ public class RtmpBroadcastService extends Service {
             try { streamer.replaceView(view); }
             catch (Exception e) { publishStatus("Tidak dapat menampilkan pratinjau: " + safeMessage(e), false); }
         }
+        if (fileStreamer != null && fileStreamer.isStreaming() && view != null) {
+            try { fileStreamer.replaceView(view); }
+            catch (Exception e) { publishStatus("Tidak dapat menampilkan pratinjau media.", false); }
+        }
     }
 
     public void detachPreview() {
@@ -132,6 +220,10 @@ public class RtmpBroadcastService extends Service {
         if (streamer != null && streamer.isStreaming()) {
             try { streamer.replaceView(this); }
             catch (Exception e) { publishStatus("Pratinjau dilepas; siaran tetap berjalan.", true); }
+        }
+        if (fileStreamer != null && fileStreamer.isStreaming()) {
+            try { fileStreamer.replaceView(this); }
+            catch (Exception e) { publishStatus("Pratinjau media dilepas; siaran tetap berjalan.", true); }
         }
     }
 
@@ -142,7 +234,8 @@ public class RtmpBroadcastService extends Service {
     }
 
     public boolean isStreaming() {
-        return streamer != null && streamer.isStreaming();
+        return (streamer != null && streamer.isStreaming()) ||
+            (fileStreamer != null && fileStreamer.isStreaming());
     }
 
     public void setStatusListener(StatusListener statusListener) {
@@ -159,6 +252,13 @@ public class RtmpBroadcastService extends Service {
     }
 
     private void stopEncoderOnly() {
+        if (fileStreamer != null) {
+            try {
+                for (int i = 0; i < urls.size(); i++) fileStreamer.stopStream(MultiType.RTMP, i);
+                if (fileStreamer.isStreaming()) fileStreamer.stopStream();
+            } catch (Exception ignored) { }
+            fileStreamer = null;
+        }
         if (streamer != null) {
             try {
                 for (int i = 0; i < urls.size(); i++) streamer.stopStream(MultiType.RTMP, i);
@@ -171,8 +271,10 @@ public class RtmpBroadcastService extends Service {
     private void startForegroundNotification() {
         Notification notification = buildNotification();
         if (Build.VERSION.SDK_INT >= 29) {
-            startForeground(NOTIFICATION_ID, notification,
-                ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE);
+            int foregroundType = (videoUri != null && !videoUri.isEmpty())
+                ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                : ServiceInfo.FOREGROUND_SERVICE_TYPE_CAMERA | ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
+            startForeground(NOTIFICATION_ID, notification, foregroundType);
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }
