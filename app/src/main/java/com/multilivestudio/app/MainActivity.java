@@ -693,8 +693,8 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void browseMedia(int type) {
-        if (Build.VERSION.SDK_INT >= 34 && (type == MEDIA_VIDEO || type == MEDIA_IMAGE)) {
-            String mediaPermission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
+        if (Build.VERSION.SDK_INT >= 34 && type == MEDIA_VIDEO) {
+            String mediaPermission = "android.permission.READ_MEDIA_VIDEO";
             String selectedPermission = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED";
             boolean hasFull = checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED;
             boolean hasSelected = checkSelfPermission(selectedPermission) == PackageManager.PERMISSION_GRANTED;
@@ -704,8 +704,7 @@ public class MainActivity extends ComponentActivity {
                 return;
             }
         } else if (Build.VERSION.SDK_INT >= 33) {
-            String permission = type == MEDIA_AUDIO ? "android.permission.READ_MEDIA_AUDIO" :
-                type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
+            String permission = type == MEDIA_AUDIO ? "android.permission.READ_MEDIA_AUDIO" : "android.permission.READ_MEDIA_VIDEO";
             if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
                 pendingMediaType = type; requestPermissions(new String[]{permission}, REQ_MEDIA); return;
             }
@@ -823,8 +822,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void showMediaLibrary(int type) {
-        Uri collection = type == MEDIA_VIDEO ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI :
-            type == MEDIA_AUDIO ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        Uri collection = type == MEDIA_VIDEO ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
         String[] columns = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME};
         Cursor cursor = null;
         ArrayList<MediaItem> items = new ArrayList<>();
@@ -849,8 +847,7 @@ public class MainActivity extends ComponentActivity {
             return;
         }
 
-        String title = type == MEDIA_VIDEO ? "PILIH VIDEO" :
-            type == MEDIA_AUDIO ? "PILIH MUSIK" : "PILIH GAMBAR";
+        String title = type == MEDIA_VIDEO ? "PILIH VIDEO" : "PILIH MUSIK";
         if (type == MEDIA_AUDIO) {
             String[] names = new String[items.size()];
             for (int i = 0; i < items.size(); i++) names[i] = "♫   " + items.get(i).name;
@@ -872,8 +869,7 @@ public class MainActivity extends ComponentActivity {
         grid.setOnItemClickListener((parent, view, position, id) ->
             openMedia(type, items.get(position).uri));
 
-        TextView hint = text("Ketuk thumbnail untuk membuka " +
-            (type == MEDIA_VIDEO ? "video" : "gambar") + ".", 11, 0xFF9BB8D7, false);
+        TextView hint = text("Ketuk thumbnail untuk memilih video.", 11, 0xFF9BB8D7, false);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.addView(hint, matchWrap());
@@ -969,7 +965,7 @@ public class MainActivity extends ComponentActivity {
     private void openMedia(int type, Uri uri) {
         if (type == MEDIA_VIDEO) {
             videoUri = uri; videoPlayer = null;
-            imagePreview.setVisibility(View.GONE); video.setVisibility(View.VISIBLE);
+            video.setVisibility(View.VISIBLE);
             previewPlaceholder.setVisibility(View.GONE);
             video.setOnPreparedListener(mp -> {
                 videoPlayer = mp;
@@ -998,12 +994,11 @@ public class MainActivity extends ComponentActivity {
             if (type == MEDIA_AUDIO) allowed = Build.VERSION.SDK_INT >= 33
                 ? checkSelfPermission("android.permission.READ_MEDIA_AUDIO") == PackageManager.PERMISSION_GRANTED
                 : checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") == PackageManager.PERMISSION_GRANTED;
-            else if (Build.VERSION.SDK_INT >= 34) {
-                String mediaPermission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
-                allowed = checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED ||
+            else if (Build.VERSION.SDK_INT >= 34 && type == MEDIA_VIDEO) {
+                allowed = checkSelfPermission("android.permission.READ_MEDIA_VIDEO") == PackageManager.PERMISSION_GRANTED ||
                     checkSelfPermission("android.permission.READ_MEDIA_VISUAL_USER_SELECTED") == PackageManager.PERMISSION_GRANTED;
             } else if (Build.VERSION.SDK_INT >= 33) {
-                String mediaPermission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
+                String mediaPermission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_AUDIO";
                 allowed = checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED;
             } else allowed = checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") == PackageManager.PERMISSION_GRANTED;
             if (allowed) { showMediaLibrary(type); if (type == MEDIA_VIDEO) refreshQuickVideoLibrary(); } else setStatus("Izin media tidak diberikan", false);
