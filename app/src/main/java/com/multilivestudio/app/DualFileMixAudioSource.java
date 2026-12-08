@@ -9,6 +9,8 @@ import com.pedro.encoder.input.sources.audio.AudioSource;
 import com.pedro.encoder.input.sources.audio.SilenceAudioSource;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import kotlin.Unit;
+import kotlin.jvm.functions.Function1;
 
 /**
  * Mixes the original audio track from the selected video with a separate music file.
@@ -20,16 +22,20 @@ public final class DualFileMixAudioSource extends AudioSource {
     private final ArrayBlockingQueue<Frame> videoFrames = new ArrayBlockingQueue<>(12);
     private final ArrayBlockingQueue<Frame> musicFrames = new ArrayBlockingQueue<>(12);
     private volatile boolean running;
+    private final boolean hasEmbeddedAudio;
+    private boolean stereo;
     private volatile float videoGain = 1.0f;
     private volatile float musicGain = 0.8f;
     private Thread mixerThread;
     private GetMicrophoneData output;
 
     public DualFileMixAudioSource(Context context, Uri videoUri, Uri musicUri, boolean videoHasAudio) {
+        hasEmbeddedAudio = videoHasAudio;
+        Function1<Boolean, Unit> loopCallback = isLoop -> Unit.INSTANCE;
         videoAudio = videoHasAudio
-            ? new AudioFileSource(context, videoUri, true)
+            ? new AudioFileSource(context, videoUri, true, loopCallback)
             : new SilenceAudioSource();
-        musicAudio = new AudioFileSource(context, musicUri, true);
+        musicAudio = new AudioFileSource(context, musicUri, true, loopCallback);
     }
 
     public void setVolumes(int videoPercent, int musicPercent) {
@@ -38,6 +44,7 @@ public final class DualFileMixAudioSource extends AudioSource {
     }
 
     @Override protected boolean create(int sampleRate, boolean isStereo, boolean echoCanceler, boolean noiseSuppressor) {
+        this.stereo = isStereo;
         boolean videoReady = videoAudio.init(sampleRate, isStereo, false, false);
         boolean musicReady = musicAudio.init(sampleRate, isStereo, false, false);
         return videoReady && musicReady;
@@ -73,8 +80,8 @@ public final class DualFileMixAudioSource extends AudioSource {
                 // than combining unrelated moments when one decoder falls behind.
                 if (video != null && music != null) {
                     long delta = video.getTimeStamp() - music.getTimeStamp();
-                    if (delta > 100000L) { offerLatest(musicFrames, music); continue; }
-                    if (delta < -100000L) { offerLatest(videoFrames, video); continue; }
+                    if (hasEmbeddedAudio && delta > 100000L) continue;
+                    if (hasEmbeddedAudio && delta < -100000L) continue;
                 }
                 outputFrame(video, music);
             } catch (InterruptedException e) {
@@ -98,7 +105,7 @@ public final class DualFileMixAudioSource extends AudioSource {
             return;
         }
         int samples = Math.min(video.getSize(), music.getSize()) / 2;
-        samples -= samples % (isStereo ? 2 : 1);
+        samples -= samples % (stereo ? 2 : 1);
         if (samples <= 0) return;
         byte[] mixed = new byte[samples * 2];
         byte[] a = video.getBuffer();
