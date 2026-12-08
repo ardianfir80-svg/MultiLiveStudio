@@ -82,11 +82,7 @@ public class RtmpBroadcastService extends Service {
             int[] musicFormat = readAudioFormat(Uri.parse(music));
             int[] videoFormat = readAudioFormat(Uri.parse(video));
             if (musicFormat == null) throw new IllegalArgumentException("File musik tidak memiliki track audio.");
-            boolean videoHasAudio = videoFormat != null;
-            if (videoHasAudio && (videoFormat[0] != musicFormat[0] || videoFormat[1] != musicFormat[1])) {
-                throw new IllegalArgumentException("Format audio video dan musik berbeda. Gunakan file dengan sample rate dan jumlah kanal yang sama.");
-            }
-            mixedAudio = new DualFileMixAudioSource(this, Uri.parse(video), Uri.parse(music), videoHasAudio);
+            mixedAudio = new DualFileMixAudioSource(this, Uri.parse(video), Uri.parse(music), videoFormat, musicFormat);
             mixedAudio.setVolumes(intent.getIntExtra(EXTRA_VIDEO_VOLUME, 100), intent.getIntExtra(EXTRA_MUSIC_VOLUME, 80));
             mixedAudio.setEqualizer(intent.getIntArrayExtra(EXTRA_EQ_GAINS));
             streamer = new GenericStream(this, checker, videoSource, mixedAudio);
