@@ -358,6 +358,8 @@ public class MainActivity extends ComponentActivity {
         intent.putExtra(BroadcastActivity.EXTRA_ENDPOINT, endpoint);
         intent.putExtra(BroadcastActivity.EXTRA_VIDEO_URI, videoUri.toString());
         intent.putExtra(BroadcastActivity.EXTRA_MUSIC_URI, musicUri.toString());
+        intent.putExtra(BroadcastActivity.EXTRA_VIDEO_VOLUME, videoMuted ? 0 : videoVolume);
+        intent.putExtra(BroadcastActivity.EXTRA_MUSIC_VOLUME, musicMuted ? 0 : musicVolume);
         startActivity(intent);
     }
 
