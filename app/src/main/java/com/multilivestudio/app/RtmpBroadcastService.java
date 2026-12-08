@@ -87,7 +87,7 @@ public class RtmpBroadcastService extends Service {
             mixedAudio.setEqualizer(intent.getIntArrayExtra(EXTRA_EQ_GAINS));
             streamer = new GenericStream(this, checker, videoSource, mixedAudio);
             boolean videoReady = streamer.prepareVideo(1280, 720, 2200 * 1024, 30, 2, 90);
-            boolean audioReady = streamer.prepareAudio(musicFormat[0], musicFormat[1] >= 2, 128 * 1024, false, false);
+            boolean audioReady = streamer.prepareAudio(44100, true, 128 * 1024, false, false);
             if (!videoReady || !audioReady) throw new IllegalStateException("Encoder video/audio tidak didukung perangkat");
             streamer.startStream(endpoint);
             updateStatus("Encoder berjalan — menghubungkan ke TikTok");
