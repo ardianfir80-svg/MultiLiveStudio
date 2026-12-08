@@ -21,6 +21,11 @@
 - [ ] Pastikan loop video dan musik tetap stabil.
 - [ ] Uji jaringan lambat, putus-sambung, dan Stream Key tidak valid.
 - [ ] Hentikan siaran dari aplikasi dan notifikasi.
+- [ ] Minimalkan aplikasi saat LIVE dan pastikan siaran tetap berlangsung.
+- [ ] Matikan layar perangkat selama LIVE dan pastikan video/audio tetap diterima.
+- [ ] Uji setelah 15, 30, dan 60 menit dengan layar mati.
+- [ ] Uji pada mode hemat baterai dan dokumentasikan pembatasan khusus tiap merek perangkat.
+- [ ] Pastikan Wake Lock dilepas setelah LIVE dihentikan.
 
 ## Pemeriksaan audio campuran
 - [ ] Uji volume video 0%, 50%, dan 100% tanpa mengubah volume musik.
