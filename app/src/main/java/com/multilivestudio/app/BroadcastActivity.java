@@ -17,6 +17,8 @@ public class BroadcastActivity extends ComponentActivity {
     public static final String EXTRA_ENDPOINT = "tiktok_endpoint";
     public static final String EXTRA_VIDEO_URI = "video_uri";
     public static final String EXTRA_MUSIC_URI = "music_uri";
+    public static final String EXTRA_VIDEO_VOLUME = "video_volume";
+    public static final String EXTRA_MUSIC_VOLUME = "music_volume";
     private static final int REQUEST_NOTIFICATIONS = 902;
     private String endpoint;
     private String videoUri;
@@ -75,7 +77,7 @@ public class BroadcastActivity extends ComponentActivity {
         });
         root.addView(stop, new LinearLayout.LayoutParams(-1, -2));
         TextView note = new TextView(this);
-        note.setText("Catatan teknis: audio asli yang tertanam di video belum dicampur; sumber audio LIVE adalah file musik yang dipilih. File musik harus kompatibel dengan encoder perangkat (44,1 kHz stereo pada konfigurasi saat ini).");
+        note.setText("Audio LIVE menggabungkan suara asli video dan musik latar. Volume keduanya mengikuti pengaturan terpisah pada layar studio. Untuk versi ini, format audio pada video dan musik harus sama agar pencampuran stabil.");
         note.setTextColor(0xFFFFC477);
         note.setTextSize(11);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
@@ -100,6 +102,8 @@ public class BroadcastActivity extends ComponentActivity {
         intent.putExtra(RtmpBroadcastService.EXTRA_ENDPOINT, endpoint);
         intent.putExtra(RtmpBroadcastService.EXTRA_VIDEO_URI, videoUri);
         intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_URI, musicUri);
+        intent.putExtra(RtmpBroadcastService.EXTRA_VIDEO_VOLUME, getIntent().getIntExtra(EXTRA_VIDEO_VOLUME, 100));
+        intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_VOLUME, getIntent().getIntExtra(EXTRA_MUSIC_VOLUME, 80));
         if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(this, intent);
         else startService(intent);
         status.setText("Memulai encoder video dan musik. Pantau notifikasi untuk status koneksi.");
