@@ -944,9 +944,6 @@ public class MainActivity extends ComponentActivity {
                     } else if (mediaType == MEDIA_VIDEO) {
                         bitmap = MediaStore.Video.Thumbnails.getThumbnail(
                             getContentResolver(), item.id, MediaStore.Video.Thumbnails.MINI_KIND, null);
-                    } else {
-                        bitmap = MediaStore.Images.Thumbnails.getThumbnail(
-                            getContentResolver(), item.id, MediaStore.Images.Thumbnails.MINI_KIND, null);
                     }
                 } catch (Exception ignored) { }
                 final Bitmap result = bitmap;
