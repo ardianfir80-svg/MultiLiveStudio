@@ -19,6 +19,7 @@ import com.pedro.library.generic.GenericStream;
 public class RtmpBroadcastService extends Service {
     public static final String ACTION_START = "com.multilivestudio.app.RTMP_START";
     public static final String ACTION_STOP = "com.multilivestudio.app.RTMP_STOP";
+    public static final String ACTION_UPDATE_MIX = "com.multilivestudio.app.RTMP_UPDATE_MIX";
     public static final String EXTRA_ENDPOINT = "tiktok_endpoint";
     public static final String EXTRA_VIDEO_URI = "video_uri";
     public static final String EXTRA_MUSIC_URI = "music_uri";
@@ -43,7 +44,9 @@ public class RtmpBroadcastService extends Service {
     @Override public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent == null) { stopSelf(); return START_NOT_STICKY; }
         if (ACTION_STOP.equals(intent.getAction())) stopStreaming();
-        else if (ACTION_START.equals(intent.getAction())) startStreaming(intent);
+        else if (ACTION_UPDATE_MIX.equals(intent.getAction())) {
+            if (mixedAudio != null) mixedAudio.setVolumes(intent.getIntExtra(EXTRA_VIDEO_VOLUME, 100), intent.getIntExtra(EXTRA_MUSIC_VOLUME, 80));
+        } else if (ACTION_START.equals(intent.getAction())) startStreaming(intent);
         return START_NOT_STICKY;
     }
 
@@ -150,6 +153,7 @@ public class RtmpBroadcastService extends Service {
             try { streamer.release(); } catch (Exception ignored) { }
             streamer = null;
         }
+        mixedAudio = null;
     }
 
     @Override public void onDestroy() {
