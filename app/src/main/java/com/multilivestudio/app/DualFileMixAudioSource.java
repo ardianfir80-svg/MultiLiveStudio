@@ -121,8 +121,14 @@ public final class DualFileMixAudioSource extends AudioSource {
         for (int i = 0; i < samples; i++) {
             int av = (short) ((a[ai + i * 2] & 0xff) | (a[ai + i * 2 + 1] << 8));
             int bv = (short) ((b[bi + i * 2] & 0xff) | (b[bi + i * 2 + 1] << 8));
-            int value = Math.round(av * vg + bv * mg);
-            value = Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, value));
+            float sum = av * vg + bv * mg;
+            float magnitude = Math.abs(sum);
+            // Soft-knee limiter keeps two loud sources from producing harsh clipped peaks.
+            if (magnitude > 28000f) {
+                float excess = magnitude - 28000f;
+                magnitude = 28000f + excess / (1f + excess / 5000f);
+            }
+            int value = Math.round(Math.copySign(Math.min(32767f, magnitude), sum));
             mixed[i * 2] = (byte) (value & 0xff);
             mixed[i * 2 + 1] = (byte) ((value >> 8) & 0xff);
         }
