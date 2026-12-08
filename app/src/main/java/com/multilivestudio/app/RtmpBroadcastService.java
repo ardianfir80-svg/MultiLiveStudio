@@ -13,7 +13,6 @@ import android.media.MediaFormat;
 import android.os.Build;
 import android.os.IBinder;
 import com.pedro.common.ConnectChecker;
-import com.pedro.encoder.input.sources.audio.AudioFileSource;
 import com.pedro.encoder.input.sources.video.VideoFileSource;
 import com.pedro.library.generic.GenericStream;
 
@@ -23,9 +22,12 @@ public class RtmpBroadcastService extends Service {
     public static final String EXTRA_ENDPOINT = "tiktok_endpoint";
     public static final String EXTRA_VIDEO_URI = "video_uri";
     public static final String EXTRA_MUSIC_URI = "music_uri";
+    public static final String EXTRA_VIDEO_VOLUME = "video_volume";
+    public static final String EXTRA_MUSIC_VOLUME = "music_volume";
     private static final String CHANNEL = "mls_tiktok_file_broadcast";
     private static final int NOTIFICATION_ID = 7201;
     private GenericStream streamer;
+    private DualFileMixAudioSource mixedAudio;
     private boolean stopping = false;
 
     @Override public void onCreate() {
@@ -70,11 +72,17 @@ public class RtmpBroadcastService extends Service {
                 @Override public void onAuthSuccess() { updateStatus("Autentikasi RTMP berhasil"); }
             };
             VideoFileSource videoSource = new VideoFileSource(this, Uri.parse(video), true, isLoop -> kotlin.Unit.INSTANCE);
-            AudioFileSource musicSource = new AudioFileSource(this, Uri.parse(music), true, isLoop -> kotlin.Unit.INSTANCE);
-            streamer = new GenericStream(this, checker, videoSource, musicSource);
-            int[] audioFormat = readAudioFormat(Uri.parse(music));
+            int[] musicFormat = readAudioFormat(Uri.parse(music));
+            int[] videoFormat = readAudioFormat(Uri.parse(video));
+            boolean videoHasAudio = videoFormat != null;
+            if (videoHasAudio && (videoFormat[0] != musicFormat[0] || videoFormat[1] != musicFormat[1])) {
+                throw new IllegalArgumentException("Audio video dan musik harus memiliki sample rate dan jumlah kanal yang sama.");
+            }
+            mixedAudio = new DualFileMixAudioSource(this, Uri.parse(video), Uri.parse(music), videoHasAudio);
+            mixedAudio.setVolumes(intent.getIntExtra(EXTRA_VIDEO_VOLUME, 100), intent.getIntExtra(EXTRA_MUSIC_VOLUME, 80));
+            streamer = new GenericStream(this, checker, videoSource, mixedAudio);
             boolean videoReady = streamer.prepareVideo(1280, 720, 2200 * 1024, 30, 2, 90);
-            boolean audioReady = streamer.prepareAudio(audioFormat[0], audioFormat[1] >= 2, 128 * 1024, false, false);
+            boolean audioReady = streamer.prepareAudio(musicFormat[0], musicFormat[1] >= 2, 128 * 1024, false, false);
             if (!videoReady || !audioReady) throw new IllegalStateException("Encoder video/audio tidak didukung perangkat");
             streamer.startStream(endpoint);
             updateStatus("Encoder berjalan — menghubungkan ke TikTok");
@@ -97,7 +105,7 @@ public class RtmpBroadcastService extends Service {
                     return new int[]{rate, channels};
                 }
             }
-            throw new IllegalArgumentException("File musik tidak memiliki track audio");
+            return null;
         } finally {
             extractor.release();
         }
