@@ -31,6 +31,7 @@
 - [ ] Uji volume video 0%, 50%, dan 100% tanpa mengubah volume musik.
 - [ ] Uji volume musik 0%, 50%, dan 100% tanpa mengubah volume video.
 - [ ] Uji video tanpa track audio; musik tetap harus terdengar.
-- [ ] Uji file dengan sample rate atau jumlah kanal berbeda dan pastikan aplikasi menolak dengan pesan jelas.
+- [ ] Uji file dengan sample rate berbeda dan kombinasi mono/stereo; pastikan normalisasi PCM menghasilkan audio yang stabil.
+- [ ] Uji file dengan codec tidak didukung atau track audio rusak; pastikan aplikasi menampilkan kegagalan tanpa crash.
 - [ ] Uji sinkronisasi, clipping, looping, dan kestabilan siaran minimal 60 menit.
 - [ ] Uji beberapa codec dan perangkat Android fisik.
