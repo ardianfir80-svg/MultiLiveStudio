@@ -63,7 +63,13 @@ public class MainActivity extends ComponentActivity {
     private int pendingMediaType = 0;
     private ProcessCameraProvider cameraProvider;
     private boolean frontCamera = false;
-    private final ExecutorService thumbnailExecutor = Executors.newFixedThreadPool(3);
+    // Bound thumbnail work so fast scrolling cannot create an unbounded queue or memory pressure.
+    private final ExecutorService thumbnailExecutor = new java.util.concurrent.ThreadPoolExecutor(
+        2, 2, 30L, java.util.concurrent.TimeUnit.SECONDS,
+        new java.util.concurrent.ArrayBlockingQueue<>(48),
+        new java.util.concurrent.ThreadPoolExecutor.DiscardOldestPolicy());
+    // MediaStore queries run separately from thumbnail decoding and never block the UI thread.
+    private final ExecutorService mediaQueryExecutor = Executors.newSingleThreadExecutor();
     private final Handler thumbnailHandler = new Handler(Looper.getMainLooper());
     private boolean unlockPromptShowing = false;
     private boolean authenticatedThisForeground = false;
@@ -889,7 +895,7 @@ public class MainActivity extends ComponentActivity {
             return;
         }
 
-        thumbnailExecutor.execute(() -> {
+        mediaQueryExecutor.execute(() -> {
             ArrayList<MediaItem> videos = new ArrayList<>();
             Cursor cursor = null;
             try {
@@ -979,25 +985,38 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void showMediaLibrary(int type) {
-        Uri collection = type == MEDIA_VIDEO ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI :
-            type == MEDIA_AUDIO ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
-        String[] columns = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME};
-        Cursor cursor = null;
-        ArrayList<MediaItem> items = new ArrayList<>();
-        try {
-            cursor = getContentResolver().query(collection, columns, null, null,
-                MediaStore.MediaColumns.DATE_ADDED + " DESC");
-            if (cursor != null) while (cursor.moveToNext()) {
-                long id = cursor.getLong(0);
-                String name = cursor.getString(1);
-                Uri uri = Uri.withAppendedPath(collection, String.valueOf(id));
-                items.add(new MediaItem(uri, name == null ? "File media" : name, id));
+        setStatus("Memuat koleksi media...", true);
+        mediaQueryExecutor.execute(() -> {
+            Uri collection = type == MEDIA_VIDEO ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI :
+                type == MEDIA_AUDIO ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+            String[] columns = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME};
+            ArrayList<MediaItem> items = new ArrayList<>();
+            boolean failed = false;
+            Cursor cursor = null;
+            try {
+                cursor = getContentResolver().query(collection, columns, null, null,
+                    MediaStore.MediaColumns.DATE_ADDED + " DESC");
+                if (cursor != null) while (cursor.moveToNext()) {
+                    long id = cursor.getLong(0);
+                    String name = cursor.getString(1);
+                    Uri uri = Uri.withAppendedPath(collection, String.valueOf(id));
+                    items.add(new MediaItem(uri, name == null ? "File media" : name, id));
+                }
+            } catch (Exception e) {
+                failed = true;
+            } finally {
+                if (cursor != null) cursor.close();
             }
-        } catch (Exception e) {
-            setStatus("Tidak dapat membaca penyimpanan perangkat", false);
-        } finally {
-            if (cursor != null) cursor.close();
-        }
+            final boolean queryFailed = failed;
+            thumbnailHandler.post(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                if (queryFailed) setStatus("Tidak dapat membaca penyimpanan perangkat", false);
+                renderMediaLibrary(type, items);
+            });
+        });
+    }
+
+    private void renderMediaLibrary(int type, ArrayList<MediaItem> items) {
         if (items.isEmpty()) {
             new AlertDialog.Builder(this).setTitle("PENYIMPANAN PERANGKAT")
                 .setMessage("Belum ada file yang ditemukan atau izin penyimpanan belum diberikan.")
@@ -1313,6 +1332,7 @@ public class MainActivity extends ComponentActivity {
     @Override protected void onDestroy() {
         if (cameraProvider != null) cameraProvider.unbindAll();
         thumbnailExecutor.shutdownNow();
+        mediaQueryExecutor.shutdownNow();
         super.onDestroy();
     }
 }
