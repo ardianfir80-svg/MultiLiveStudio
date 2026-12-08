@@ -6,7 +6,7 @@ Aplikasi Android untuk menyiarkan **video dari galeri dan file musik** ke satu t
 
 - Hanya satu tujuan streaming: TikTok LIVE.
 - Memilih satu video lokal dan satu file musik lokal.
-- Video dan musik diputar berulang sebagai sumber streaming terpisah.
+- Video dan musik diputar berulang; suara asli video dan musik latar dicampur pada jalur PCM encoder.
 - Streaming dilakukan di foreground service Android dan dapat dihentikan melalui notifikasi.
 - Pratinjau video lokal dan pemutaran musik lokal.
 - Pengaturan Server URL dan Stream Key TikTok disimpan terenkripsi dengan Android Keystore.
@@ -14,9 +14,9 @@ Aplikasi Android untuk menyiarkan **video dari galeri dan file musik** ke satu t
 
 ## Batasan versi saat ini
 
-- Sumber audio streaming adalah file musik yang dipilih. **Audio asli yang tertanam di video belum dicampur ke musik**.
-- Kontrol volume yang tampil di layar utama mengatur pratinjau/pemutaran lokal; belum mengubah level audio encoder LIVE.
-- Equalizer untuk audio encoder, playlist musik bergilir, sinkronisasi lintas file, dan kontrol volume stream terpisah belum diimplementasikan.
+- Suara asli video dan musik latar dicampur dengan pengaturan volume terpisah pada jalur encoder. Implementasi masih memerlukan pengujian fisik.
+- Audio video dan musik harus memiliki sample rate serta jumlah kanal yang sama; file dengan format berbeda belum di-resample otomatis.
+- Equalizer audio LIVE dan playlist musik bergilir belum tersedia.
 - Format media yang dapat diputar bergantung pada decoder Android di perangkat.
 - Akun TikTok harus memiliki akses LIVE RTMP/Stream Key. Akses ini ditentukan oleh TikTok dan tidak dapat dibuka oleh aplikasi.
 - RTMP biasa tidak mengenkripsi aliran data. Gunakan RTMPS jika TikTok menyediakan endpoint tersebut.
