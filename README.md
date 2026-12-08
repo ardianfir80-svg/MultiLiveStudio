@@ -1,6 +1,6 @@
-# MULTI LIVE STUDIO
+# TIKTOK LIVE STUDIO
 
-Aplikasi Android untuk menyiapkan media lokal dan mengelola persiapan workflow live streaming.
+Aplikasi Android untuk menyiapkan media lokal dan mengelola siaran LIVE ke **TikTok saja** melalui RTMP/RTMPS manual.
 
 ## Status rilis
 
@@ -14,23 +14,24 @@ Aplikasi Android untuk menyiapkan media lokal dan mengelola persiapan workflow l
 ## Fitur yang tersedia pada build saat ini
 
 - Pratinjau gambar dan video dari media perangkat.
-- Pemutaran video berulang, kontrol putar/jeda, serta volume video terpisah (0–100% dan mute).
-- Volume musik latar terpisah (0–100% dan mute), tersimpan sebagai preferensi perangkat.
-- Pemutaran musik melalui foreground service sehingga musik dapat berlanjut saat aplikasi berada di latar belakang.
+- Pemutaran video berulang, kontrol putar/jeda, serta volume video lokal terpisah (0–100% dan mute).
+- Pemilihan musik dari penyimpanan dan pemutaran musik latar melalui foreground service.
+- Kontrol volume musik lokal terpisah (0–100% dan mute).
 - Notifikasi Android untuk jeda, lanjutkan, dan hentikan musik.
 - Pratinjau kamera lokal dengan pilihan kamera depan/belakang.
-- Siaran RTMP/RTMPS manual ke beberapa tujuan sekaligus, menggunakan kamera dan mikrofon perangkat.
+- Tujuan siaran dibatasi hanya ke satu konfigurasi TikTok RTMP/RTMPS.
+- Mode siaran kamera/mikrofon dan mode siaran layar Android.
 - Foreground service untuk mempertahankan siaran ketika aplikasi diminimalkan, dengan kontrol berhenti dari notifikasi.
-- Pengaturan pilihan platform YouTube, TikTok, Facebook, dan Instagram.
-- Form penyimpanan URL RTMP dan Stream Key secara terenkripsi menggunakan AES-GCM dan Android Keystore.
+- Penyimpanan Server URL dan Stream Key TikTok secara terenkripsi menggunakan AES-GCM dan Android Keystore.
 - Opsi kunci aplikasi memakai kredensial layar perangkat.
-- Pengaturan privasi perangkat dan penghapusan kredensial RTMP.
 
 ## Batasan penting
 
-Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dipilih pengguna, menggunakan encoder bersama. Pengguna bertanggung jawab memasukkan server dan Stream Key yang benar. Siaran manual menggunakan foreground service agar tetap berjalan ketika aplikasi diminimalkan. Integrasi API resmi dan koneksi akun belum diaktifkan. Tombol platform hanya membuka halaman resmi di browser dan bukan proses OAuth atau koneksi akun. Instagram dapat digunakan melalui RTMP manual jika akun memiliki akses Live Producer/streaming key yang disediakan Instagram; ketersediaan fitur bergantung pada kelayakan akun dan kebijakan Instagram.
+Aplikasi ini hanya menargetkan TikTok. Siaran menggunakan Server URL dan Stream Key yang dimasukkan sendiri oleh pengguna dari TikTok LIVE Center jika akun memenuhi syarat. Aplikasi tidak meminta password TikTok, tidak melakukan OAuth, dan belum memakai API resmi TikTok. Membuka TikTok LIVE Center di browser bukan berarti akun telah terhubung ke aplikasi.
 
-Mesin siaran RTMP manual sudah ada, tetapi belum boleh dianggap teruji untuk siaran komersial sebelum pengujian perangkat nyata, kestabilan jaringan, pengujian beban, dan pemeriksaan kebijakan platform selesai. Kontrol volume video dan musik saat ini hanya memengaruhi pemutaran lokal; keduanya belum dicampur ke audio encoder RTMP.
+Pemilihan video dan musik saat ini mendukung pratinjau/pemutaran lokal. **Audio video dan musik latar belum dicampur ke encoder RTMP**, sehingga jangan menganggap musik lokal otomatis terdengar oleh penonton LIVE. Jalur siaran kamera dan layar juga harus diuji pada perangkat nyata dan penerima LIVE TikTok sebelum digunakan secara publik.
+
+Mesin siaran RTMP/RTMPS belum boleh dianggap siap untuk siaran komersial sebelum pengujian perangkat nyata, kestabilan jaringan, pengujian beban, dan pemeriksaan kebijakan TikTok selesai. Ketersediaan Server URL/Stream Key ditentukan oleh TikTok dan dapat berbeda menurut akun/fitur.
 
 ## Membuat build
 
