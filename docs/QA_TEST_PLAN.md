@@ -17,14 +17,15 @@
 - [ ] Masukkan Server URL dan Stream Key dari TikTok LIVE Center.
 - [ ] Uji RTMPS jika tersedia.
 - [ ] Pastikan gambar video sampai ke LIVE.
-- [ ] Pastikan audio musik sampai ke LIVE.
+- [ ] Pastikan suara asli video dan musik latar terdengar bersamaan di LIVE.
 - [ ] Pastikan loop video dan musik tetap stabil.
 - [ ] Uji jaringan lambat, putus-sambung, dan Stream Key tidak valid.
 - [ ] Hentikan siaran dari aplikasi dan notifikasi.
 
-## Batasan yang harus diuji atau dikembangkan
-- Audio asli video belum dicampur dengan musik.
-- Kontrol volume UI belum mengubah gain audio stream.
-- Equalizer dan playlist bergilir belum tersedia.
-- Sinkronisasi audio-video dan orientasi portrait harus diverifikasi pada beberapa model HP.
-- Perangkat fisik dan penerimaan LIVE TikTok wajib diuji sebelum rilis publik.
+## Pemeriksaan audio campuran
+- [ ] Uji volume video 0%, 50%, dan 100% tanpa mengubah volume musik.
+- [ ] Uji volume musik 0%, 50%, dan 100% tanpa mengubah volume video.
+- [ ] Uji video tanpa track audio; musik tetap harus terdengar.
+- [ ] Uji file dengan sample rate atau jumlah kanal berbeda dan pastikan aplikasi menolak dengan pesan jelas.
+- [ ] Uji sinkronisasi, clipping, looping, dan kestabilan siaran minimal 60 menit.
+- [ ] Uji beberapa codec dan perangkat Android fisik.
