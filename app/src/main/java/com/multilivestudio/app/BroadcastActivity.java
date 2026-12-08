@@ -83,7 +83,7 @@ public class BroadcastActivity extends ComponentActivity {
         });
         root.addView(stop, new LinearLayout.LayoutParams(-1, -2));
         TextView note = new TextView(this);
-        note.setText("Audio LIVE menggabungkan suara asli video dan musik latar. Volume keduanya mengikuti pengaturan terpisah pada layar studio. Untuk versi ini, format audio pada video dan musik harus sama agar pencampuran stabil.");
+        note.setText("Audio LIVE menggabungkan suara asli video dan musik latar. Volume keduanya dapat diatur terpisah saat LIVE. Aplikasi mencoba menyesuaikan sample rate dan audio mono/stereo secara otomatis; beberapa codec atau file yang rusak mungkin tetap tidak didukung.");
         note.setTextColor(0xFFFFC477);
         note.setTextSize(11);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
