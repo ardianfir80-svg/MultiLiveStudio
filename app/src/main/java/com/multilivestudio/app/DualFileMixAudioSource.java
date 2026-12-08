@@ -27,6 +27,56 @@ public final class DualFileMixAudioSource extends AudioSource {
     private volatile float musicGain = 0.8f;
     private Thread mixerThread;
     private GetMicrophoneData output;
+    private volatile Biquad[][] equalizer = new Biquad[2][5];
+    private volatile int[] equalizerGains = new int[]{0, 0, 0, 0, 0};
+    private int outputSampleRate = 44100;
+
+    private static final class Biquad {
+        final float b0, b1, b2, a1, a2;
+        float z1, z2;
+        Biquad(float sampleRate, float frequency, float gainDb) {
+            if (gainDb == 0f) { b0=1f; b1=0f; b2=0f; a1=0f; a2=0f; return; }
+            double a = Math.pow(10.0, gainDb / 40.0);
+            double w = 2.0 * Math.PI * frequency / sampleRate;
+            double c = Math.cos(w), sn = Math.sin(w), alpha = sn / 2.0;
+            double a0 = 1.0 + alpha / a;
+            b0 = (float)((1.0 + alpha * a) / a0);
+            b1 = (float)((-2.0 * c) / a0);
+            b2 = (float)((1.0 - alpha * a) / a0);
+            a1 = (float)((-2.0 * c) / a0);
+            a2 = (float)((1.0 - alpha / a) / a0);
+        }
+        float process(float x) {
+            float y = b0 * x + z1;
+            z1 = b1 * x - a1 * y + z2;
+            z2 = b2 * x - a2 * y;
+            return y;
+        }
+    }
+
+    public void setEqualizer(int[] gainsDb) {
+        if (gainsDb == null || gainsDb.length != 5) return;
+        int[] copy = new int[5];
+        for (int i = 0; i < 5; i++) copy[i] = Math.max(-12, Math.min(12, gainsDb[i]));
+        equalizerGains = copy;
+        rebuildEqualizer();
+    }
+
+    private void rebuildEqualizer() {
+        float[] frequencies = new float[]{60f, 250f, 1000f, 4000f, Math.min(10000f, outputSampleRate * 0.42f)};
+        Biquad[][] filters = new Biquad[2][5];
+        int[] gains = equalizerGains;
+        for (int channel = 0; channel < 2; channel++)
+            for (int band = 0; band < 5; band++)
+                filters[channel][band] = new Biquad(outputSampleRate, frequencies[band], gains[band]);
+        equalizer = filters;
+    }
+
+    private float processEq(float sample, int channel, Biquad[][] filters) {
+        float value = sample;
+        for (int band = 0; band < 5; band++) value = filters[channel][band].process(value);
+        return value;
+    }
 
     public DualFileMixAudioSource(Context context, Uri videoUri, Uri musicUri, boolean videoHasAudio) {
         hasEmbeddedAudio = videoHasAudio;
@@ -44,6 +94,8 @@ public final class DualFileMixAudioSource extends AudioSource {
 
     @Override protected boolean create(int sampleRate, boolean isStereo, boolean echoCanceler, boolean noiseSuppressor) {
         this.stereo = isStereo;
+        this.outputSampleRate = sampleRate;
+        rebuildEqualizer();
         boolean videoReady = !hasEmbeddedAudio || videoAudio.init(sampleRate, isStereo, false, false);
         boolean musicReady = musicAudio.init(sampleRate, isStereo, false, false);
         return videoReady && musicReady;
@@ -121,7 +173,8 @@ public final class DualFileMixAudioSource extends AudioSource {
         for (int i = 0; i < samples; i++) {
             int av = (short) ((a[ai + i * 2] & 0xff) | (a[ai + i * 2 + 1] << 8));
             int bv = (short) ((b[bi + i * 2] & 0xff) | (b[bi + i * 2 + 1] << 8));
-            float sum = av * vg + bv * mg;
+            Biquad[][] filters = equalizer;
+            float sum = processEq(av * vg + bv * mg, stereo ? i % 2 : 0, filters);
             float magnitude = Math.abs(sum);
             // Soft-knee limiter keeps two loud sources from producing harsh clipped peaks.
             if (magnitude > 28000f) {
@@ -143,8 +196,10 @@ public final class DualFileMixAudioSource extends AudioSource {
         int offset = frame.getOffset();
         int count = frame.getSize() / 2;
         for (int i = 0; i < count; i++) {
-            int value = (short) ((source[offset + i * 2] & 0xff) | (source[offset + i * 2 + 1] << 8));
-            value = Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(value * gain)));
+            int raw = (short) ((source[offset + i * 2] & 0xff) | (source[offset + i * 2 + 1] << 8));
+            Biquad[][] filters = equalizer;
+            float processed = processEq(raw * gain, stereo ? i % 2 : 0, filters);
+            int value = Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(processed)));
             result[i * 2] = (byte) (value & 0xff);
             result[i * 2 + 1] = (byte) ((value >> 8) & 0xff);
         }
