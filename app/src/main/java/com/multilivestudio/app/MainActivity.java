@@ -693,19 +693,6 @@ public class MainActivity extends ComponentActivity {
             .show();
     }
 
-    private CheckBox platformCheck(String symbol, String name, String detail) {
-        CheckBox c = new CheckBox(this);
-        c.setText(symbol + "   " + name + "     •     " + detail);
-        c.setTextColor(WHITE);
-        c.setTextSize(15);
-        c.setTypeface(null, Typeface.BOLD);
-        c.setButtonTintList(new ColorStateList(
-            new int[][] { new int[] { android.R.attr.state_checked }, new int[] {} },
-            new int[] { BLUE, 0xFF7186A5 }));
-        c.setPadding(dp(6), dp(8), dp(6), dp(8));
-        return c;
-    }
-
     private void section(LinearLayout root, String number, String title, String subtitle) {
         LinearLayout line = new LinearLayout(this);
         line.setOrientation(LinearLayout.HORIZONTAL);
