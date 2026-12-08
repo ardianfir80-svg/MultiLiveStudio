@@ -80,8 +80,8 @@ public final class DualFileMixAudioSource extends AudioSource {
                 // than combining unrelated moments when one decoder falls behind.
                 if (video != null && music != null) {
                     long delta = video.getTimeStamp() - music.getTimeStamp();
-                    if (hasEmbeddedAudio && delta > 100000L) continue;
-                    if (hasEmbeddedAudio && delta < -100000L) continue;
+                    if (hasEmbeddedAudio && delta > 100000L) { offerLatest(videoFrames, video); continue; }
+                    if (hasEmbeddedAudio && delta < -100000L) { offerLatest(musicFrames, music); continue; }
                 }
                 outputFrame(video, music);
             } catch (InterruptedException e) {
