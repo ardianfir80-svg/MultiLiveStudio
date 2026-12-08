@@ -19,12 +19,7 @@ import android.database.Cursor;
 import android.provider.MediaStore;
 import android.content.pm.PackageManager;
 import androidx.activity.ComponentActivity;
-import androidx.camera.core.CameraSelector;
-import androidx.camera.core.Preview;
-import androidx.camera.lifecycle.ProcessCameraProvider;
-import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
-import com.google.common.util.concurrent.ListenableFuture;
 import java.util.ArrayList;
 import android.view.*;
 import android.widget.*;
@@ -37,7 +32,6 @@ import javax.crypto.spec.GCMParameterSpec;
 
 public class MainActivity extends ComponentActivity {
     private static final int REQ_MEDIA = 301;
-    private static final int REQ_CAMERA = 302;
     private static final int REQ_NOTIFICATIONS = 303;
     private static final int MEDIA_VIDEO = 1;
     private static final int MEDIA_AUDIO = 2;
@@ -48,7 +42,6 @@ public class MainActivity extends ComponentActivity {
     private final int WHITE = Color.WHITE;
     private VideoView video;
     private ImageView imagePreview;
-    private PreviewView cameraPreview;
     private Uri musicUri;
     private android.media.MediaPlayer videoPlayer;
     private int videoVolume = 100, musicVolume = 80;
@@ -61,8 +54,6 @@ public class MainActivity extends ComponentActivity {
     private TextView quickVideoHint;
     private Uri videoUri;
     private int pendingMediaType = 0;
-    private ProcessCameraProvider cameraProvider;
-    private boolean frontCamera = false;
     private final ExecutorService thumbnailExecutor = Executors.newFixedThreadPool(3);
     private final Handler thumbnailHandler = new Handler(Looper.getMainLooper());
     private boolean unlockPromptShowing = false;
@@ -101,8 +92,8 @@ public class MainActivity extends ComponentActivity {
         topBar.addView(logo, new LinearLayout.LayoutParams(dp(46), dp(46)));
         LinearLayout brandBlock = new LinearLayout(this);
         brandBlock.setOrientation(LinearLayout.VERTICAL);
-        TextView brand = text("MULTI LIVE STUDIO", 18, WHITE, true);
-        TextView tagline = text("LIVE VIDEO CONTROL", 10, 0xFF91B8D8, true);
+        TextView brand = text("TIKTOK VIDEO LIVE STUDIO", 17, WHITE, true);
+        TextView tagline = text("VIDEO + MUSIK • TIKTOK LIVE", 10, 0xFF91B8D8, true);
         brandBlock.addView(brand);
         brandBlock.addView(tagline);
         LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -133,7 +124,7 @@ public class MainActivity extends ComponentActivity {
         statusLp.topMargin = dp(15);
         root.addView(statusPanel, statusLp);
 
-        TextView liveNotice = text("MODE SIARAN MANUAL RTMP/RTMPS  •  API PLATFORM BELUM DIAKTIFKAN", 11, 0xFFFFC477, true);
+        TextView liveNotice = text("KHUSUS TIKTOK • SIARAN VIDEO GALERI + MUSIK", 11, 0xFFFFC477, true);
         LinearLayout.LayoutParams liveNoticeLp = matchWrap();
         liveNoticeLp.topMargin = dp(7);
         root.addView(liveNotice, liveNoticeLp);
@@ -158,9 +149,6 @@ public class MainActivity extends ComponentActivity {
         imagePreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
         imagePreview.setVisibility(View.GONE);
         preview.addView(imagePreview, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        cameraPreview = new PreviewView(this);
-        cameraPreview.setVisibility(View.GONE);
-        preview.addView(cameraPreview, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         previewPlaceholder = text("PILIH GAMBAR ATAU PEMUTAR", 12, 0xFF9BB8D7, true);
         previewPlaceholder.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams previewLabelLp = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
@@ -215,20 +203,10 @@ public class MainActivity extends ComponentActivity {
         videoButton.setOnClickListener(v -> browseMedia(MEDIA_VIDEO));
         Button audioButton = smallButton("♫  MUSIK");
         audioButton.setOnClickListener(v -> browseMedia(MEDIA_AUDIO));
-        Button cameraButton = smallButton("◉  KAMERA");
-        cameraButton.setOnClickListener(v -> startCameraMode());
-        Button switchCameraButton = smallButton("↻  GANTI KAMERA");
-        switchCameraButton.setOnClickListener(v -> {
-            frontCamera = !frontCamera;
-            if (cameraPreview.getVisibility() == View.VISIBLE) bindCamera();
-        });
-        Button broadcastButton = smallButton("●  LIVE RTMP");
+        Button broadcastButton = smallButton("●  TIKTOK LIVE VIDEO + MUSIK");
         broadcastButton.setOnClickListener(v -> launchBroadcast());
-        Button gameLiveButton = smallButton("🎮  LIVE GAME");
-        gameLiveButton.setOnClickListener(v -> launchScreenBroadcast());
 
-        Button[] menuButtons = {imageButton, videoButton, audioButton, cameraButton,
-            switchCameraButton, broadcastButton, gameLiveButton};
+        Button[] menuButtons = {imageButton, videoButton, audioButton, broadcastButton};
         for (int i = 0; i < menuButtons.length; i++) {
             Button item = menuButtons[i];
             item.setTextSize(12);
@@ -367,44 +345,27 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void launchBroadcast() {
+        if (videoUri == null || musicUri == null) {
+            new AlertDialog.Builder(this).setTitle("VIDEO DAN MUSIK BELUM DIPILIH")
+                .setMessage("Pilih satu video dan satu file musik terlebih dahulu.")
+                .setPositiveButton("PILIH VIDEO", (d, w) -> browseMedia(MEDIA_VIDEO))
+                .setNeutralButton("PILIH MUSIK", (d, w) -> browseMedia(MEDIA_AUDIO))
+                .setNegativeButton("BATAL", null).show();
+            return;
+        }
         String server = readSecure("tiktok_server");
         String key = readSecure("tiktok_key");
         String endpoint = server.isEmpty() || key.isEmpty() ? null : RtmpEndpoint.buildEndpoint(server, key);
         if (endpoint == null) {
-            new AlertDialog.Builder(this)
-                .setMessage("Konfigurasi RTMP TikTok belum lengkap atau tidak valid.")
+            new AlertDialog.Builder(this).setMessage("Konfigurasi RTMP TikTok belum lengkap atau tidak valid.")
                 .setPositiveButton("ATUR TIKTOK", (d, w) -> openRtmpConfigDialog("tiktok"))
                 .setNegativeButton("BATAL", null).show();
             return;
         }
-        ArrayList<String> urls = new ArrayList<>();
-        ArrayList<String> labels = new ArrayList<>();
-        urls.add(endpoint);
-        labels.add("TikTok");
         Intent intent = new Intent(this, BroadcastActivity.class);
-        intent.putStringArrayListExtra(BroadcastActivity.EXTRA_URLS, urls);
-        intent.putStringArrayListExtra(BroadcastActivity.EXTRA_LABELS, labels);
-        startActivity(intent);
-    }
-
-    private void launchScreenBroadcast() {
-        String server = readSecure("tiktok_server");
-        String key = readSecure("tiktok_key");
-        String endpoint = server.isEmpty() || key.isEmpty() ? null : RtmpEndpoint.buildEndpoint(server, key);
-        if (endpoint == null) {
-            new AlertDialog.Builder(this)
-                .setMessage("Konfigurasi RTMP TikTok belum lengkap atau tidak valid.")
-                .setPositiveButton("ATUR TIKTOK", (d, w) -> openRtmpConfigDialog("tiktok"))
-                .setNegativeButton("BATAL", null).show();
-            return;
-        }
-        ArrayList<String> urls = new ArrayList<>();
-        ArrayList<String> labels = new ArrayList<>();
-        urls.add(endpoint);
-        labels.add("TikTok");
-        Intent intent = new Intent(this, ScreenBroadcastActivity.class);
-        intent.putStringArrayListExtra(ScreenBroadcastActivity.EXTRA_URLS, urls);
-        intent.putStringArrayListExtra(ScreenBroadcastActivity.EXTRA_LABELS, labels);
+        intent.putExtra(BroadcastActivity.EXTRA_ENDPOINT, endpoint);
+        intent.putExtra(BroadcastActivity.EXTRA_VIDEO_URI, videoUri.toString());
+        intent.putExtra(BroadcastActivity.EXTRA_MUSIC_URI, musicUri.toString());
         startActivity(intent);
     }
 
@@ -1014,8 +975,6 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void openMedia(int type, Uri uri) {
-        cameraPreview.setVisibility(View.GONE);
-        if (cameraProvider != null) cameraProvider.unbindAll();
         if (type == MEDIA_VIDEO) {
             videoUri = uri; videoPlayer = null;
             imagePreview.setVisibility(View.GONE); video.setVisibility(View.VISIBLE);
@@ -1039,32 +998,8 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void showVideo() {
-        cameraPreview.setVisibility(View.GONE); imagePreview.setVisibility(View.GONE);
+        imagePreview.setVisibility(View.GONE);
         video.setVisibility(View.VISIBLE); previewPlaceholder.setVisibility(View.GONE);
-    }
-
-    private void startCameraMode() {
-        if (checkSelfPermission("android.permission.CAMERA") != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{"android.permission.CAMERA"}, REQ_CAMERA); return;
-        }
-        video.pause(); videoPlayer = null; video.setVisibility(View.GONE); imagePreview.setVisibility(View.GONE);
-        cameraPreview.setVisibility(View.VISIBLE); previewPlaceholder.setVisibility(View.GONE);
-        bindCamera();
-    }
-
-    private void bindCamera() {
-        ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(this);
-        future.addListener(() -> {
-            try {
-                cameraProvider = future.get();
-                Preview previewUseCase = new Preview.Builder().build();
-                previewUseCase.setSurfaceProvider(cameraPreview.getSurfaceProvider());
-                CameraSelector selector = new CameraSelector.Builder()
-                    .requireLensFacing(frontCamera ? CameraSelector.LENS_FACING_FRONT : CameraSelector.LENS_FACING_BACK).build();
-                cameraProvider.unbindAll(); cameraProvider.bindToLifecycle(this, selector, previewUseCase);
-                setStatus("Kamera perangkat aktif — pratinjau lokal", true);
-            } catch (Exception e) { setStatus("Kamera tidak dapat diaktifkan", false); }
-        }, ContextCompat.getMainExecutor(this));
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
@@ -1085,10 +1020,7 @@ public class MainActivity extends ComponentActivity {
                 allowed = checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED;
             } else allowed = checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") == PackageManager.PERMISSION_GRANTED;
             if (allowed) { showMediaLibrary(type); if (type == MEDIA_VIDEO) refreshQuickVideoLibrary(); } else setStatus("Izin media tidak diberikan", false);
-        } else if (requestCode == REQ_CAMERA && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
-            startCameraMode();
-        } else if (requestCode == REQ_CAMERA) setStatus("Izin kamera tidak diberikan", false);
-        else if (requestCode == REQ_NOTIFICATIONS) {
+        } else if (requestCode == REQ_NOTIFICATIONS) {
             boolean granted = Build.VERSION.SDK_INT < 33 ||
                 checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
             if (!granted) setStatus("Izin notifikasi ditolak — musik tetap dapat diputar, tetapi kontrol notifikasi mungkin tidak terlihat", false);
@@ -1202,7 +1134,6 @@ public class MainActivity extends ComponentActivity {
     }
 
     @Override protected void onDestroy() {
-        if (cameraProvider != null) cameraProvider.unbindAll();
         thumbnailExecutor.shutdownNow();
         super.onDestroy();
     }
