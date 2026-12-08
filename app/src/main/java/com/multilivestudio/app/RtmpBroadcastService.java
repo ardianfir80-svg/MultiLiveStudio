@@ -8,6 +8,8 @@ import android.app.Service;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.net.Uri;
+import android.media.MediaExtractor;
+import android.media.MediaFormat;
 import android.os.Build;
 import android.os.IBinder;
 import com.pedro.common.ConnectChecker;
@@ -70,14 +72,34 @@ public class RtmpBroadcastService extends Service {
             VideoFileSource videoSource = new VideoFileSource(this, Uri.parse(video), true);
             AudioFileSource musicSource = new AudioFileSource(this, Uri.parse(music), true);
             streamer = new GenericStream(this, checker, videoSource, musicSource);
-            boolean videoReady = streamer.prepareVideo(720, 1280, 2200 * 1024, 30, 2, 0);
-            boolean audioReady = streamer.prepareAudio(44100, true, 128 * 1024, false, false);
+            int[] audioFormat = readAudioFormat(Uri.parse(music));
+            boolean videoReady = streamer.prepareVideo(1280, 720, 2200 * 1024, 30, 2, 90);
+            boolean audioReady = streamer.prepareAudio(audioFormat[0], audioFormat[1] >= 2, 128 * 1024, false, false);
             if (!videoReady || !audioReady) throw new IllegalStateException("Encoder video/audio tidak didukung perangkat");
             streamer.startStream(endpoint);
             updateStatus("Encoder berjalan — menghubungkan ke TikTok");
         } catch (Exception e) {
             updateStatus("Gagal menyiapkan file atau encoder. Periksa format media dan dukungan perangkat.");
             stopStreaming();
+        }
+    }
+
+    private int[] readAudioFormat(Uri uri) throws Exception {
+        MediaExtractor extractor = new MediaExtractor();
+        try {
+            extractor.setDataSource(this, uri, null);
+            for (int i = 0; i < extractor.getTrackCount(); i++) {
+                MediaFormat format = extractor.getTrackFormat(i);
+                String mime = format.containsKey(MediaFormat.KEY_MIME) ? format.getString(MediaFormat.KEY_MIME) : null;
+                if (mime != null && mime.startsWith("audio/")) {
+                    int rate = format.containsKey(MediaFormat.KEY_SAMPLE_RATE) ? format.getInteger(MediaFormat.KEY_SAMPLE_RATE) : 44100;
+                    int channels = format.containsKey(MediaFormat.KEY_CHANNEL_COUNT) ? format.getInteger(MediaFormat.KEY_CHANNEL_COUNT) : 2;
+                    return new int[]{rate, channels};
+                }
+            }
+            throw new IllegalArgumentException("File musik tidak memiliki track audio");
+        } finally {
+            extractor.release();
         }
     }
 
