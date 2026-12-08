@@ -66,6 +66,7 @@ public class BroadcastActivity extends ComponentActivity {
         root.addView(status, statusLp);
         addVolumeControl(root, "VOLUME SUARA VIDEO", EXTRA_VIDEO_VOLUME, 100);
         addVolumeControl(root, "VOLUME MUSIK LATAR", EXTRA_MUSIC_VOLUME, 80);
+        addEqualizerControls(root);
         Button start = new Button(this);
         start.setText("MULAI TIKTOK LIVE");
         start.setOnClickListener(v -> confirmStart());
@@ -91,6 +92,7 @@ public class BroadcastActivity extends ComponentActivity {
 
     private SeekBar videoVolumeSeek;
     private SeekBar musicVolumeSeek;
+    private final int[] eqGains = new int[]{0, 0, 0, 0, 0};
 
     private void addVolumeControl(LinearLayout root, String title, String extra, int fallback) {
         TextView label = new TextView(this);
@@ -114,6 +116,47 @@ public class BroadcastActivity extends ComponentActivity {
         root.addView(seek, new LinearLayout.LayoutParams(-1, -2));
         if (EXTRA_VIDEO_VOLUME.equals(extra)) videoVolumeSeek = seek;
         else musicVolumeSeek = seek;
+    }
+
+    private void addEqualizerControls(LinearLayout root) {
+        TextView heading = new TextView(this);
+        heading.setText("EQUALIZER 5-BAND");
+        heading.setTextColor(0xFFFFFFFF);
+        heading.setTextSize(14);
+        heading.setTypeface(null, android.graphics.Typeface.BOLD);
+        LinearLayout.LayoutParams headingLp = new LinearLayout.LayoutParams(-1, -2);
+        headingLp.topMargin = 18;
+        root.addView(heading, headingLp);
+        String[] names = new String[]{"Bass 60 Hz", "Low 250 Hz", "Mid 1 kHz", "High 4 kHz", "Treble 10 kHz"};
+        for (int i = 0; i < names.length; i++) {
+            final int band = i;
+            TextView label = new TextView(this);
+            label.setText(names[i] + "  0 dB");
+            label.setTextColor(0xFFB8CBE0);
+            label.setTextSize(12);
+            LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(-1, -2);
+            labelLp.topMargin = 5;
+            root.addView(label, labelLp);
+            SeekBar seek = new SeekBar(this);
+            seek.setMax(24);
+            seek.setProgress(12);
+            seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                    eqGains[band] = value - 12;
+                    label.setText(names[band] + "  " + (eqGains[band] > 0 ? "+" : "") + eqGains[band] + " dB");
+                    if (fromUser) updateLiveEq();
+                }
+                @Override public void onStartTrackingTouch(SeekBar bar) {}
+                @Override public void onStopTrackingTouch(SeekBar bar) {}
+            });
+            root.addView(seek, new LinearLayout.LayoutParams(-1, -2));
+        }
+    }
+
+    private void updateLiveEq() {
+        Intent update = new Intent(this, RtmpBroadcastService.class).setAction(RtmpBroadcastService.ACTION_UPDATE_EQ);
+        update.putExtra(RtmpBroadcastService.EXTRA_EQ_GAINS, eqGains);
+        startService(update);
     }
 
     private void updateLiveMix() {
@@ -141,6 +184,7 @@ public class BroadcastActivity extends ComponentActivity {
         intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_URI, musicUri);
         intent.putExtra(RtmpBroadcastService.EXTRA_VIDEO_VOLUME, videoVolumeSeek == null ? 100 : videoVolumeSeek.getProgress());
         intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_VOLUME, musicVolumeSeek == null ? 80 : musicVolumeSeek.getProgress());
+        intent.putExtra(RtmpBroadcastService.EXTRA_EQ_GAINS, eqGains);
         if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(this, intent);
         else startService(intent);
         status.setText("Memulai encoder video dan musik. Pantau notifikasi untuk status koneksi.");
