@@ -6,7 +6,6 @@ import com.pedro.encoder.Frame;
 import com.pedro.encoder.input.audio.GetMicrophoneData;
 import com.pedro.encoder.input.sources.audio.AudioFileSource;
 import com.pedro.encoder.input.sources.audio.AudioSource;
-import com.pedro.encoder.input.sources.audio.SilenceAudioSource;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import kotlin.Unit;
@@ -34,7 +33,7 @@ public final class DualFileMixAudioSource extends AudioSource {
         Function1<Boolean, Unit> loopCallback = isLoop -> Unit.INSTANCE;
         videoAudio = videoHasAudio
             ? new AudioFileSource(context, videoUri, true, loopCallback)
-            : new SilenceAudioSource();
+            : null;
         musicAudio = new AudioFileSource(context, musicUri, true, loopCallback);
     }
 
@@ -45,7 +44,7 @@ public final class DualFileMixAudioSource extends AudioSource {
 
     @Override protected boolean create(int sampleRate, boolean isStereo, boolean echoCanceler, boolean noiseSuppressor) {
         this.stereo = isStereo;
-        boolean videoReady = videoAudio.init(sampleRate, isStereo, false, false);
+        boolean videoReady = !hasEmbeddedAudio || videoAudio.init(sampleRate, isStereo, false, false);
         boolean musicReady = musicAudio.init(sampleRate, isStereo, false, false);
         return videoReady && musicReady;
     }
@@ -56,7 +55,7 @@ public final class DualFileMixAudioSource extends AudioSource {
         videoFrames.clear();
         musicFrames.clear();
         running = true;
-        videoAudio.start(frame -> offerLatest(videoFrames, frame));
+        if (hasEmbeddedAudio) videoAudio.start(frame -> offerLatest(videoFrames, frame));
         musicAudio.start(frame -> offerLatest(musicFrames, frame));
         mixerThread = new Thread(this::mixLoop, "TikTokPcmMixer");
         mixerThread.start();
@@ -72,6 +71,11 @@ public final class DualFileMixAudioSource extends AudioSource {
     private void mixLoop() {
         while (running) {
             try {
+                if (!hasEmbeddedAudio) {
+                    Frame musicOnly = musicFrames.poll(100, TimeUnit.MILLISECONDS);
+                    if (musicOnly != null && output != null) output.inputPCMData(scaleFrame(musicOnly, 0f, musicGain));
+                    continue;
+                }
                 Frame video = videoFrames.poll(100, TimeUnit.MILLISECONDS);
                 Frame music = musicFrames.poll(100, TimeUnit.MILLISECONDS);
                 if (video == null && music == null) continue;
@@ -148,7 +152,7 @@ public final class DualFileMixAudioSource extends AudioSource {
             try { mixerThread.join(500); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
             mixerThread = null;
         }
-        videoAudio.stop();
+        if (videoAudio != null) videoAudio.stop();
         musicAudio.stop();
         videoFrames.clear();
         musicFrames.clear();
@@ -159,7 +163,7 @@ public final class DualFileMixAudioSource extends AudioSource {
 
     @Override public void release() {
         stop();
-        videoAudio.release();
+        if (videoAudio != null) videoAudio.release();
         musicAudio.release();
     }
 }
