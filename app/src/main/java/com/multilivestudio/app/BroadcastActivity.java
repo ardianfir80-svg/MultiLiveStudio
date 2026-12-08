@@ -25,6 +25,7 @@ public class BroadcastActivity extends ComponentActivity {
     private String videoUri;
     private String musicUri;
     private TextView status;
+    private boolean streamingStarted = false;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
@@ -77,6 +78,7 @@ public class BroadcastActivity extends ComponentActivity {
         stop.setText("HENTIKAN LIVE");
         stop.setOnClickListener(v -> {
             startService(new Intent(this, RtmpBroadcastService.class).setAction(RtmpBroadcastService.ACTION_STOP));
+            streamingStarted = false;
             status.setText("Perintah berhenti dikirim.");
         });
         root.addView(stop, new LinearLayout.LayoutParams(-1, -2));
@@ -154,12 +156,14 @@ public class BroadcastActivity extends ComponentActivity {
     }
 
     private void updateLiveEq() {
+        if (!streamingStarted) return;
         Intent update = new Intent(this, RtmpBroadcastService.class).setAction(RtmpBroadcastService.ACTION_UPDATE_EQ);
         update.putExtra(RtmpBroadcastService.EXTRA_EQ_GAINS, eqGains);
         startService(update);
     }
 
     private void updateLiveMix() {
+        if (!streamingStarted) return;
         Intent update = new Intent(this, RtmpBroadcastService.class).setAction(RtmpBroadcastService.ACTION_UPDATE_MIX);
         update.putExtra(RtmpBroadcastService.EXTRA_VIDEO_VOLUME, videoVolumeSeek == null ? 100 : videoVolumeSeek.getProgress());
         update.putExtra(RtmpBroadcastService.EXTRA_MUSIC_VOLUME, musicVolumeSeek == null ? 80 : musicVolumeSeek.getProgress());
@@ -187,6 +191,7 @@ public class BroadcastActivity extends ComponentActivity {
         intent.putExtra(RtmpBroadcastService.EXTRA_EQ_GAINS, eqGains);
         if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(this, intent);
         else startService(intent);
+        streamingStarted = true;
         status.setText("Memulai encoder video dan musik. Pantau notifikasi untuk status koneksi.");
     }
 
