@@ -12,6 +12,7 @@ import android.media.MediaExtractor;
 import android.media.MediaFormat;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
 import com.pedro.common.ConnectChecker;
 import com.pedro.encoder.input.sources.video.VideoFileSource;
 import com.pedro.library.generic.GenericStream;
@@ -32,6 +33,7 @@ public class RtmpBroadcastService extends Service {
     private GenericStream streamer;
     private DualFileMixAudioSource mixedAudio;
     private boolean stopping = false;
+    private PowerManager.WakeLock streamingWakeLock;
 
     @Override public void onCreate() {
         super.onCreate();
@@ -65,6 +67,7 @@ public class RtmpBroadcastService extends Service {
             return;
         }
         startForegroundCompat(buildNotification("Menyiapkan video dan musik..."));
+        acquireStreamingWakeLock();
         try {
             ConnectChecker checker = new ConnectChecker() {
                 @Override public void onConnectionStarted(String url) { updateStatus("Menghubungkan ke TikTok..."); }
@@ -144,6 +147,7 @@ public class RtmpBroadcastService extends Service {
     private void stopStreaming() {
         stopping = true;
         stopEncoder();
+        releaseStreamingWakeLock();
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE); else stopForeground(true);
         stopSelf();
     }
@@ -157,9 +161,27 @@ public class RtmpBroadcastService extends Service {
         mixedAudio = null;
     }
 
+    private void acquireStreamingWakeLock() {
+        if (streamingWakeLock != null && streamingWakeLock.isHeld()) return;
+        PowerManager powerManager = (PowerManager) getSystemService(POWER_SERVICE);
+        if (powerManager == null) return;
+        streamingWakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK,
+            "MultiLiveStudio:TikTokStreaming");
+        streamingWakeLock.setReferenceCounted(false);
+        streamingWakeLock.acquire();
+    }
+
+    private void releaseStreamingWakeLock() {
+        if (streamingWakeLock != null) {
+            if (streamingWakeLock.isHeld()) streamingWakeLock.release();
+            streamingWakeLock = null;
+        }
+    }
+
     @Override public void onDestroy() {
         stopping = true;
         stopEncoder();
+        releaseStreamingWakeLock();
         super.onDestroy();
     }
 
