@@ -74,9 +74,10 @@ public class RtmpBroadcastService extends Service {
             VideoFileSource videoSource = new VideoFileSource(this, Uri.parse(video), true, isLoop -> kotlin.Unit.INSTANCE);
             int[] musicFormat = readAudioFormat(Uri.parse(music));
             int[] videoFormat = readAudioFormat(Uri.parse(video));
+            if (musicFormat == null) throw new IllegalArgumentException("File musik tidak memiliki track audio.");
             boolean videoHasAudio = videoFormat != null;
             if (videoHasAudio && (videoFormat[0] != musicFormat[0] || videoFormat[1] != musicFormat[1])) {
-                throw new IllegalArgumentException("Audio video dan musik harus memiliki sample rate dan jumlah kanal yang sama.");
+                throw new IllegalArgumentException("Format audio video dan musik berbeda. Gunakan file dengan sample rate dan jumlah kanal yang sama.");
             }
             mixedAudio = new DualFileMixAudioSource(this, Uri.parse(video), Uri.parse(music), videoHasAudio);
             mixedAudio.setVolumes(intent.getIntExtra(EXTRA_VIDEO_VOLUME, 100), intent.getIntExtra(EXTRA_MUSIC_VOLUME, 80));
