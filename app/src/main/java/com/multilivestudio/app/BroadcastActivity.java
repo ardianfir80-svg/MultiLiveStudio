@@ -8,6 +8,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.widget.Button;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.ComponentActivity;
@@ -63,6 +64,8 @@ public class BroadcastActivity extends ComponentActivity {
         LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(-1, -2);
         statusLp.topMargin = 18;
         root.addView(status, statusLp);
+        addVolumeControl(root, "VOLUME SUARA VIDEO", EXTRA_VIDEO_VOLUME, 100);
+        addVolumeControl(root, "VOLUME MUSIK LATAR", EXTRA_MUSIC_VOLUME, 80);
         Button start = new Button(this);
         start.setText("MULAI TIKTOK LIVE");
         start.setOnClickListener(v -> confirmStart());
@@ -86,6 +89,40 @@ public class BroadcastActivity extends ComponentActivity {
         setContentView(root);
     }
 
+    private SeekBar videoVolumeSeek;
+    private SeekBar musicVolumeSeek;
+
+    private void addVolumeControl(LinearLayout root, String title, String extra, int fallback) {
+        TextView label = new TextView(this);
+        label.setText(title + "  " + getIntent().getIntExtra(extra, fallback) + "%");
+        label.setTextColor(0xFFFFFFFF);
+        label.setTextSize(13);
+        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(-1, -2);
+        labelLp.topMargin = 14;
+        root.addView(label, labelLp);
+        SeekBar seek = new SeekBar(this);
+        seek.setMax(100);
+        seek.setProgress(getIntent().getIntExtra(extra, fallback));
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                label.setText(title + "  " + value + "%");
+                if (fromUser) updateLiveMix();
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
+        });
+        root.addView(seek, new LinearLayout.LayoutParams(-1, -2));
+        if (EXTRA_VIDEO_VOLUME.equals(extra)) videoVolumeSeek = seek;
+        else musicVolumeSeek = seek;
+    }
+
+    private void updateLiveMix() {
+        Intent update = new Intent(this, RtmpBroadcastService.class).setAction(RtmpBroadcastService.ACTION_UPDATE_MIX);
+        update.putExtra(RtmpBroadcastService.EXTRA_VIDEO_VOLUME, videoVolumeSeek == null ? 100 : videoVolumeSeek.getProgress());
+        update.putExtra(RtmpBroadcastService.EXTRA_MUSIC_VOLUME, musicVolumeSeek == null ? 80 : musicVolumeSeek.getProgress());
+        startService(update);
+    }
+
     private void confirmStart() {
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
@@ -102,8 +139,8 @@ public class BroadcastActivity extends ComponentActivity {
         intent.putExtra(RtmpBroadcastService.EXTRA_ENDPOINT, endpoint);
         intent.putExtra(RtmpBroadcastService.EXTRA_VIDEO_URI, videoUri);
         intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_URI, musicUri);
-        intent.putExtra(RtmpBroadcastService.EXTRA_VIDEO_VOLUME, getIntent().getIntExtra(EXTRA_VIDEO_VOLUME, 100));
-        intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_VOLUME, getIntent().getIntExtra(EXTRA_MUSIC_VOLUME, 80));
+        intent.putExtra(RtmpBroadcastService.EXTRA_VIDEO_VOLUME, videoVolumeSeek == null ? 100 : videoVolumeSeek.getProgress());
+        intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_VOLUME, musicVolumeSeek == null ? 80 : musicVolumeSeek.getProgress());
         if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(this, intent);
         else startService(intent);
         status.setText("Memulai encoder video dan musik. Pantau notifikasi untuk status koneksi.");
