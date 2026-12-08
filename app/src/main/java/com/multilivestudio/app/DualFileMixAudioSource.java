@@ -22,6 +22,10 @@ public final class DualFileMixAudioSource extends AudioSource {
     private final ArrayBlockingQueue<Frame> musicFrames = new ArrayBlockingQueue<>(12);
     private volatile boolean running;
     private final boolean hasEmbeddedAudio;
+    private final int videoInputRate;
+    private final int musicInputRate;
+    private final boolean videoInputStereo;
+    private final boolean musicInputStereo;
     private boolean stereo;
     private volatile float videoGain = 1.0f;
     private volatile float musicGain = 0.8f;
@@ -78,12 +82,14 @@ public final class DualFileMixAudioSource extends AudioSource {
         return value;
     }
 
-    public DualFileMixAudioSource(Context context, Uri videoUri, Uri musicUri, boolean videoHasAudio) {
-        hasEmbeddedAudio = videoHasAudio;
+    public DualFileMixAudioSource(Context context, Uri videoUri, Uri musicUri, int[] videoFormat, int[] musicFormat) {
+        hasEmbeddedAudio = videoFormat != null;
+        videoInputRate = hasEmbeddedAudio ? videoFormat[0] : musicFormat[0];
+        musicInputRate = musicFormat[0];
+        videoInputStereo = hasEmbeddedAudio && videoFormat[1] >= 2;
+        musicInputStereo = musicFormat[1] >= 2;
         Function1<Boolean, Unit> loopCallback = isLoop -> Unit.INSTANCE;
-        videoAudio = videoHasAudio
-            ? new AudioFileSource(context, videoUri, true, loopCallback)
-            : null;
+        videoAudio = hasEmbeddedAudio ? new AudioFileSource(context, videoUri, true, loopCallback) : null;
         musicAudio = new AudioFileSource(context, musicUri, true, loopCallback);
     }
 
@@ -96,8 +102,8 @@ public final class DualFileMixAudioSource extends AudioSource {
         this.stereo = isStereo;
         this.outputSampleRate = sampleRate;
         rebuildEqualizer();
-        boolean videoReady = !hasEmbeddedAudio || videoAudio.init(sampleRate, isStereo, false, false);
-        boolean musicReady = musicAudio.init(sampleRate, isStereo, false, false);
+        boolean videoReady = !hasEmbeddedAudio || videoAudio.init(videoInputRate, videoInputStereo, false, false);
+        boolean musicReady = musicAudio.init(musicInputRate, musicInputStereo, false, false);
         return videoReady && musicReady;
     }
 
@@ -107,13 +113,56 @@ public final class DualFileMixAudioSource extends AudioSource {
         videoFrames.clear();
         musicFrames.clear();
         running = true;
-        if (hasEmbeddedAudio) videoAudio.start(frame -> offerLatest(videoFrames, frame));
-        musicAudio.start(frame -> offerLatest(musicFrames, frame));
+        if (hasEmbeddedAudio) videoAudio.start(frame -> offerLatest(videoFrames, normalizeFrame(frame, videoInputRate, videoInputStereo)));
+        musicAudio.start(frame -> offerLatest(musicFrames, normalizeFrame(frame, musicInputRate, musicInputStereo)));
         mixerThread = new Thread(this::mixLoop, "TikTokPcmMixer");
         mixerThread.start();
     }
 
+    private Frame normalizeFrame(Frame frame, int inputRate, boolean inputStereo) {
+        if (frame == null) return null;
+        int inputChannels = inputStereo ? 2 : 1;
+        int outputChannels = stereo ? 2 : 1;
+        int inputFrames = frame.getSize() / (2 * inputChannels);
+        if (inputFrames <= 0) return null;
+        int outputFrames = Math.max(1, Math.round(inputFrames * (outputSampleRate / (float) inputRate)));
+        byte[] input = frame.getBuffer();
+        byte[] outputBuffer = new byte[outputFrames * outputChannels * 2];
+        int offset = frame.getOffset();
+        for (int outFrame = 0; outFrame < outputFrames; outFrame++) {
+            float sourcePosition = outFrame * (inputRate / (float) outputSampleRate);
+            int first = Math.min(inputFrames - 1, (int) sourcePosition);
+            int second = Math.min(inputFrames - 1, first + 1);
+            float fraction = sourcePosition - first;
+            int left1 = readPcm(input, offset + (first * inputChannels) * 2);
+            int left2 = readPcm(input, offset + (second * inputChannels) * 2);
+            float left = left1 + (left2 - left1) * fraction;
+            float right = left;
+            if (inputChannels == 2) {
+                int right1 = readPcm(input, offset + (first * 2 + 1) * 2);
+                int right2 = readPcm(input, offset + (second * 2 + 1) * 2);
+                right = right1 + (right2 - right1) * fraction;
+            }
+            if (outputChannels == 1 && inputChannels == 2) left = (left + right) * 0.5f;
+            int outOffset = (outFrame * outputChannels) * 2;
+            writePcm(outputBuffer, outOffset, left);
+            if (outputChannels == 2) writePcm(outputBuffer, outOffset + 2, right);
+        }
+        return new Frame(outputBuffer, 0, outputBuffer.length, frame.getTimeStamp());
+    }
+
+    private int readPcm(byte[] data, int offset) {
+        return (short) ((data[offset] & 0xff) | (data[offset + 1] << 8));
+    }
+
+    private void writePcm(byte[] data, int offset, float value) {
+        int sample = Math.max(Short.MIN_VALUE, Math.min(Short.MAX_VALUE, Math.round(value)));
+        data[offset] = (byte) (sample & 0xff);
+        data[offset + 1] = (byte) ((sample >> 8) & 0xff);
+    }
+
     private void offerLatest(ArrayBlockingQueue<Frame> queue, Frame frame) {
+        if (frame == null) return;
         if (!queue.offer(frame)) {
             queue.poll();
             queue.offer(frame);
