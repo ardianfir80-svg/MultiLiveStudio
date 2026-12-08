@@ -35,13 +35,11 @@ public class MainActivity extends ComponentActivity {
     private static final int REQ_NOTIFICATIONS = 303;
     private static final int MEDIA_VIDEO = 1;
     private static final int MEDIA_AUDIO = 2;
-    private static final int MEDIA_IMAGE = 3;
     private final int BG = Color.rgb(5, 13, 29);
     private final int PANEL = Color.rgb(13, 27, 51);
     private final int BLUE = Color.rgb(0, 184, 255);
     private final int WHITE = Color.WHITE;
     private VideoView video;
-    private ImageView imagePreview;
     private Uri musicUri;
     private android.media.MediaPlayer videoPlayer;
     private int videoVolume = 100, musicVolume = 80;
@@ -145,11 +143,7 @@ public class MainActivity extends ComponentActivity {
         video = new VideoView(this);
         video.setOnCompletionListener(mp -> video.start());
         preview.addView(video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        imagePreview = new ImageView(this);
-        imagePreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        imagePreview.setVisibility(View.GONE);
-        preview.addView(imagePreview, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        previewPlaceholder = text("PILIH GAMBAR ATAU PEMUTAR", 12, 0xFF9BB8D7, true);
+        previewPlaceholder = text("PILIH VIDEO DARI GALERI", 12, 0xFF9BB8D7, true);
         previewPlaceholder.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams previewLabelLp = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
         preview.addView(previewPlaceholder, previewLabelLp);
@@ -197,8 +191,6 @@ public class MainActivity extends ComponentActivity {
         menuGrid.setColumnCount(2);
         menuGrid.setUseDefaultMargins(false);
 
-        Button imageButton = smallButton("▧  GAMBAR");
-        imageButton.setOnClickListener(v -> browseMedia(MEDIA_IMAGE));
         Button videoButton = smallButton("▶  VIDEO");
         videoButton.setOnClickListener(v -> browseMedia(MEDIA_VIDEO));
         Button audioButton = smallButton("♫  MUSIK");
@@ -206,7 +198,7 @@ public class MainActivity extends ComponentActivity {
         Button broadcastButton = smallButton("●  TIKTOK LIVE VIDEO + MUSIK");
         broadcastButton.setOnClickListener(v -> launchBroadcast());
 
-        Button[] menuButtons = {imageButton, videoButton, audioButton, broadcastButton};
+        Button[] menuButtons = {videoButton, audioButton, broadcastButton};
         for (int i = 0; i < menuButtons.length; i++) {
             Button item = menuButtons[i];
             item.setTextSize(12);
@@ -375,7 +367,7 @@ public class MainActivity extends ComponentActivity {
         menu.setPadding(dp(8), dp(4), dp(8), dp(4));
         GridLayout settingsGrid = new GridLayout(this);
         settingsGrid.setColumnCount(2);
-        Button integrations = actionButton("🔗\\nPLATFORM & RTMP", true);
+        Button integrations = actionButton("♪\\nTIKTOK RTMP", true);
         integrations.setOnClickListener(v -> openIntegrationSettings());
         Button security = actionButton("🛡\\nKEAMANAN", false);
         security.setOnClickListener(v -> openSecuritySettings());
@@ -393,7 +385,7 @@ public class MainActivity extends ComponentActivity {
             settingsGrid.addView(item, lp);
         }
         menu.addView(settingsGrid, matchWrap());
-        TextView hint = text("Pilih tujuan siaran manual atau atur keamanan perangkat.", 11, 0xFF9BB8D7, false);
+        TextView hint = text("Atur koneksi TikTok RTMP atau keamanan perangkat.", 11, 0xFF9BB8D7, false);
         LinearLayout.LayoutParams hintLp = matchWrap(); hintLp.topMargin = dp(8);
         menu.addView(hint, hintLp);
         new AlertDialog.Builder(this)
@@ -987,10 +979,6 @@ public class MainActivity extends ComponentActivity {
             });
             video.setVideoURI(uri);
             setStatus("Video dipilih dari library perangkat", true);
-        } else if (type == MEDIA_IMAGE) {
-            video.pause(); videoPlayer = null; video.setVisibility(View.GONE); imagePreview.setVisibility(View.VISIBLE);
-            imagePreview.setImageURI(uri); previewPlaceholder.setVisibility(View.GONE);
-            setStatus("Gambar dibuka dari penyimpanan perangkat", true);
         } else {
             musicUri = uri;
             playMusic();
@@ -998,7 +986,6 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void showVideo() {
-        imagePreview.setVisibility(View.GONE);
         video.setVisibility(View.VISIBLE); previewPlaceholder.setVisibility(View.GONE);
     }
 
