@@ -69,8 +69,8 @@ public class RtmpBroadcastService extends Service {
                 @Override public void onAuthError() { updateStatus("Stream Key TikTok ditolak"); stopStreaming(); }
                 @Override public void onAuthSuccess() { updateStatus("Autentikasi RTMP berhasil"); }
             };
-            VideoFileSource videoSource = new VideoFileSource(this, Uri.parse(video), true);
-            AudioFileSource musicSource = new AudioFileSource(this, Uri.parse(music), true);
+            VideoFileSource videoSource = new VideoFileSource(this, Uri.parse(video), true, isLoop -> kotlin.Unit.INSTANCE);
+            AudioFileSource musicSource = new AudioFileSource(this, Uri.parse(music), true, isLoop -> kotlin.Unit.INSTANCE);
             streamer = new GenericStream(this, checker, videoSource, musicSource);
             int[] audioFormat = readAudioFormat(Uri.parse(music));
             boolean videoReady = streamer.prepareVideo(1280, 720, 2200 * 1024, 30, 2, 90);
