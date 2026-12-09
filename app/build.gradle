@@ -53,7 +53,7 @@ dependencies {
     implementation "com.github.pedroSG94.RootEncoder:library:2.8.2"
 
     // TikTok OpenSDK (Login Kit). Keep Client Key and redirect URI out of source until configured.
-    implementation "com.tiktok.open.sdk:tiktok-open-sdk-core:2.3.1"
-    implementation "com.tiktok.open.sdk:tiktok-open-sdk-auth:2.3.1"
+    implementation "com.tiktok.open.sdk:tiktok-open-sdk-core:2.4.0"
+    implementation "com.tiktok.open.sdk:tiktok-open-sdk-auth:2.4.0"
     testImplementation "junit:junit:4.13.2"
 }
