@@ -5,6 +5,8 @@ on:
   push:
     branches:
       - main
+      - work/tiktok-video-live-final
+      - work/tiktok-video-live-final-clean
 
 concurrency:
   group: android-build-${{ github.ref }}
