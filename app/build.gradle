@@ -51,5 +51,9 @@ dependencies {
     implementation "androidx.activity:activity:1.9.3"
     implementation "com.google.guava:guava:33.3.1-android"
     implementation "com.github.pedroSG94.RootEncoder:library:2.8.2"
+
+    // TikTok OpenSDK (Login Kit). Keep Client Key and redirect URI out of source until configured.
+    implementation "com.tiktok.open.sdk:tiktok-open-sdk-core:2.3.1"
+    implementation "com.tiktok.open.sdk:tiktok-open-sdk-auth:2.3.1"
     testImplementation "junit:junit:4.13.2"
 }
