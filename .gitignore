@@ -1,17 +1,18 @@
-# Android / Gradle
+# Android build
 .gradle/
-**/build/
+build/
+*/build/
 local.properties
-.idea/
-*.iml
+
+# Signing files - jangan unggah ke GitHub
 *.jks
 *.keystore
-*.apk
-*.aab
+*.pem
 
-# Generated Play Store raster assets (published as CI artifacts)
-store-assets/rendered/
+# IDE
+.idea/
+*.iml
 
-# OS files
+# Temporary files
+*.log
 .DS_Store
-Thumbs.db
