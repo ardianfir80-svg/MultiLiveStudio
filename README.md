@@ -2,46 +2,49 @@
 
 Aplikasi Android untuk menyiarkan **video dari galeri dan file musik** ke satu tujuan TikTok LIVE melalui RTMP/RTMPS manual. Aplikasi tidak menggunakan kamera atau mikrofon.
 
-## Ruang lingkup aplikasi
+## Fitur
 
-- Hanya satu tujuan streaming: TikTok LIVE.
-- Memilih satu video lokal dan satu file musik lokal.
-- Video dan musik diputar berulang; suara asli video dan musik latar dicampur pada jalur PCM encoder.
-- Streaming dilakukan di foreground service Android dan dapat dihentikan melalui notifikasi.
-- Pratinjau video lokal dan pemutaran musik lokal.
-- Pengaturan Server URL dan Stream Key TikTok disimpan terenkripsi dengan Android Keystore.
-- Aplikasi tidak meminta password akun TikTok dan tidak mengimplementasikan OAuth/API resmi TikTok.
+- Satu tujuan streaming: TikTok LIVE.
+- Memilih video lokal dan satu file musik lokal.
+- Video dan musik diputar berulang; audio asli video dicampur dengan musik latar pada jalur PCM encoder.
+- Penyesuaian sample rate serta konversi kanal mono/stereo ke format keluaran encoder.
+- Volume suara video dan musik dapat diatur terpisah saat LIVE.
+- Equalizer LIVE 5-band (60 Hz, 250 Hz, 1 kHz, 4 kHz, 10 kHz) dengan rentang -12 sampai +12 dB.
+- Soft-knee limiter untuk membantu mengurangi clipping saat audio dicampur.
+- Streaming berjalan melalui Android foreground service dan dapat dihentikan dari notifikasi.
+- Pengaturan Server URL dan Stream Key disimpan terenkripsi menggunakan Android Keystore.
+- Aplikasi tidak meminta password akun TikTok dan tidak menggunakan kamera, mikrofon, atau screen capture.
 
-## Batasan versi saat ini
+## Batasan yang belum selesai diverifikasi
 
-- Suara asli video dan musik latar dicampur dengan pengaturan volume terpisah pada jalur encoder. Implementasi masih memerlukan pengujian fisik.
-- Audio video dan musik harus memiliki sample rate serta jumlah kanal yang sama; file dengan format berbeda belum di-resample otomatis.
-- Equalizer audio LIVE dan playlist musik bergilir belum tersedia.
-- Format media yang dapat diputar bergantung pada decoder Android di perangkat.
-- Akun TikTok harus memiliki akses LIVE RTMP/Stream Key. Akses ini ditentukan oleh TikTok dan tidak dapat dibuka oleh aplikasi.
-- RTMP biasa tidak mengenkripsi aliran data. Gunakan RTMPS jika TikTok menyediakan endpoint tersebut.
-- Build yang berhasil tidak membuktikan streaming LIVE berjalan pada semua perangkat. Pengujian fisik dan pengujian penerimaan di TikTok LIVE tetap diperlukan.
+- Kualitas campuran audio, sinkronisasi, equalizer, looping, dan stabilitas streaming masih harus diuji pada perangkat Android fisik.
+- Dukungan codec dan format media bergantung pada decoder perangkat. File rusak atau codec yang tidak didukung dapat gagal diputar.
+- Playlist musik bergilir/berurutan belum tersedia; versi ini menggunakan satu file musik yang dipilih.
+- Akun TikTok harus sudah memiliki akses LIVE RTMP/Stream Key. Aplikasi tidak dapat memberikan akses tersebut.
+- Aplikasi belum mengimplementasikan OAuth, Login Kit, atau API resmi TikTok.
+- RTMP biasa tidak mengenkripsi lalu lintas streaming. Gunakan RTMPS jika TikTok menyediakan endpoint tersebut.
+- Build berhasil tidak membuktikan LIVE diterima TikTok atau stabil di semua perangkat.
 
 ## Build
 
-Workflow GitHub Actions: tab **Actions** → **Android Pull Request Checks** untuk PR, atau **Build Multi Live Studio APK** untuk build manual pada branch yang diizinkan.
-
-Untuk membuat APK release bertanda tangan dan AAB, atur repository secrets:
+GitHub Actions workflow: **Build Multi Live Studio APK**. Build release bertanda tangan dan Android App Bundle dibuat jika repository secrets berikut tersedia:
 - `ANDROID_KEYSTORE_BASE64`
 - `ANDROID_KEYSTORE_PASSWORD`
 - `ANDROID_KEY_ALIAS`
 - `ANDROID_KEY_PASSWORD`
 
-Tanpa signing secrets, workflow hanya menghasilkan APK debug untuk pengujian internal. APK debug bukan APK produksi.
+Tanpa signing secrets, workflow hanya membuat APK debug untuk pengujian internal. APK debug bukan APK produksi.
 
-## Repository dan perubahan
+## Dokumen
 
 - [Repository](https://github.com/ardianfir80-svg/MultiLiveStudio)
 - [Pull Request TikTok-only](https://github.com/ardianfir80-svg/MultiLiveStudio/pull/4)
-- [Rencana pengujian perangkat](docs/QA_TEST_PLAN.md)
-- [Checklist kesiapan rilis](docs/RELEASE_READINESS.md)
 - [Kebijakan Privasi Indonesia](privacy-id.html)
+- [Privacy Policy](privacy-policy.html)
 - [Ketentuan Penggunaan Indonesia](terms-id.html)
+- [Terms of Service](terms.html)
+- [Rencana Pengujian Perangkat](docs/QA_TEST_PLAN.md)
+- [Checklist Kesiapan Rilis](docs/RELEASE_READINESS.md)
 
 ## Lisensi
 
