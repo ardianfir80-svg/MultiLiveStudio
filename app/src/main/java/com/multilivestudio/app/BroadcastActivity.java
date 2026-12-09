@@ -1,65 +1,41 @@
 package com.multilivestudio.app;
 
 import android.Manifest;
-import android.content.ComponentName;
-import android.content.Context;
+import android.app.AlertDialog;
 import android.content.Intent;
-import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.IBinder;
 import android.widget.Button;
-import android.app.AlertDialog;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.activity.ComponentActivity;
 import androidx.core.content.ContextCompat;
-import com.pedro.library.view.OpenGlView;
-import java.util.ArrayList;
 
 public class BroadcastActivity extends ComponentActivity {
-    public static final String EXTRA_URLS = RtmpBroadcastService.EXTRA_URLS;
-    public static final String EXTRA_LABELS = RtmpBroadcastService.EXTRA_LABELS;
-    private static final int REQUEST_STREAM_PERMISSIONS = 901;
-    private OpenGlView preview;
-    private RtmpBroadcastService service;
+    public static final String EXTRA_ENDPOINT = "tiktok_endpoint";
+    public static final String EXTRA_VIDEO_URI = "video_uri";
+    public static final String EXTRA_MUSIC_URI = "music_uri";
+    public static final String EXTRA_VIDEO_VOLUME = "video_volume";
+    public static final String EXTRA_MUSIC_VOLUME = "music_volume";
+    private static final int REQUEST_NOTIFICATIONS = 902;
+    private String endpoint;
+    private String videoUri;
+    private String musicUri;
     private TextView status;
-    private ArrayList<String> urls;
-    private ArrayList<String> labels;
-    private boolean bound = false;
-    private boolean notificationPermissionRequested = false;
-
-    private final ServiceConnection connection = new ServiceConnection() {
-        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
-            RtmpBroadcastService.LocalBinder local = (RtmpBroadcastService.LocalBinder) binder;
-            service = local.getService();
-            service.setStatusListener((message, good) -> updateStatus(message, good));
-            service.attachPreview(preview);
-            if (service.isStreaming()) updateStatus("Siaran tetap berjalan di latar belakang.", true);
-        }
-        @Override public void onServiceDisconnected(ComponentName name) {
-            service = null;
-            updateStatus("Koneksi ke layanan siaran terputus.", false);
-        }
-    };
+    private boolean streamingStarted = false;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        urls = getIntent().getStringArrayListExtra(EXTRA_URLS);
-        labels = getIntent().getStringArrayListExtra(EXTRA_LABELS);
-        if (urls == null || urls.isEmpty() || labels == null || labels.size() != urls.size()) {
-            Toast.makeText(this, "Pilih dan atur minimal satu tujuan RTMP terlebih dahulu.", Toast.LENGTH_LONG).show();
+        endpoint = getIntent().getStringExtra(EXTRA_ENDPOINT);
+        videoUri = getIntent().getStringExtra(EXTRA_VIDEO_URI);
+        musicUri = getIntent().getStringExtra(EXTRA_MUSIC_URI);
+        if (endpoint == null || videoUri == null || musicUri == null || !RtmpEndpoint.isValidEndpoint(endpoint)) {
+            Toast.makeText(this, "Data siaran tidak lengkap. Pilih video, musik, dan atur TikTok RTMP.", Toast.LENGTH_LONG).show();
             finish();
             return;
-        }
-        for (String endpoint : urls) {
-            if (!RtmpEndpoint.isValidEndpoint(endpoint)) {
-                Toast.makeText(this, "Alamat tujuan RTMP/RTMPS tidak valid. Periksa pengaturan.", Toast.LENGTH_LONG).show();
-                finish();
-                return;
-            }
         }
         buildUi();
     }
@@ -67,152 +43,164 @@ public class BroadcastActivity extends ComponentActivity {
     private void buildUi() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(24, 20, 24, 24);
+        root.setPadding(24, 28, 24, 28);
         root.setBackgroundColor(0xFF050D1D);
-
         TextView title = new TextView(this);
-        title.setText("MULTI DESTINATION RTMP");
+        title.setText("TIKTOK VIDEO + MUSIC LIVE");
         title.setTextColor(0xFFFFFFFF);
-        title.setTextSize(19);
+        title.setTextSize(20);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         root.addView(title);
-
-        TextView destinations = new TextView(this);
-        StringBuilder names = new StringBuilder("Tujuan: ");
-        for (int i = 0; i < labels.size(); i++) {
-            if (i > 0) names.append(" • ");
-            names.append(labels.get(i).toUpperCase());
-        }
-        destinations.setText(names.toString());
-        destinations.setTextColor(0xFF9BB8D7);
-        destinations.setTextSize(12);
-        root.addView(destinations);
-
+        TextView info = new TextView(this);
+        info.setText("Kamera dan mikrofon tidak digunakan.\nVideo dan musik diputar berulang dan dikirim ke TikTok LIVE.");
+        info.setTextColor(0xFFB8CBE0);
+        info.setTextSize(13);
+        LinearLayout.LayoutParams infoLp = new LinearLayout.LayoutParams(-1, -2);
+        infoLp.topMargin = 16;
+        root.addView(info, infoLp);
         status = new TextView(this);
-        status.setText("Siap. Tekan MULAI untuk menjalankan siaran.");
+        status.setText("Siap memulai siaran TikTok.");
         status.setTextColor(0xFFFFC477);
-        status.setTextSize(13);
+        status.setTextSize(14);
         LinearLayout.LayoutParams statusLp = new LinearLayout.LayoutParams(-1, -2);
-        statusLp.topMargin = 8;
+        statusLp.topMargin = 18;
         root.addView(status, statusLp);
-
-        preview = new OpenGlView(this);
-        LinearLayout.LayoutParams previewLp = new LinearLayout.LayoutParams(-1, 0, 1);
-        previewLp.topMargin = 14;
-        previewLp.bottomMargin = 14;
-        root.addView(preview, previewLp);
-
+        addVolumeControl(root, "VOLUME SUARA VIDEO", EXTRA_VIDEO_VOLUME, 100);
+        addVolumeControl(root, "VOLUME MUSIK LATAR", EXTRA_MUSIC_VOLUME, 80);
+        addEqualizerControls(root);
         Button start = new Button(this);
-        start.setText("MULAI SIARAN KE SEMUA TUJUAN");
-        start.setOnClickListener(v -> startBroadcast());
-        root.addView(start, new LinearLayout.LayoutParams(-1, -2));
-
-        Button switchCamera = new Button(this);
-        switchCamera.setText("GANTI KAMERA DEPAN / BELAKANG");
-        switchCamera.setOnClickListener(v -> switchCamera());
-        root.addView(switchCamera, new LinearLayout.LayoutParams(-1, -2));
-
+        start.setText("MULAI TIKTOK LIVE");
+        start.setOnClickListener(v -> confirmStart());
+        LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(-1, -2);
+        actionLp.topMargin = 22;
+        root.addView(start, actionLp);
         Button stop = new Button(this);
-        stop.setText("HENTIKAN SEMUA SIARAN");
-        stop.setOnClickListener(v -> stopBroadcast());
+        stop.setText("HENTIKAN LIVE");
+        stop.setOnClickListener(v -> {
+            startService(new Intent(this, RtmpBroadcastService.class).setAction(RtmpBroadcastService.ACTION_STOP));
+            streamingStarted = false;
+            status.setText("Perintah berhenti dikirim.");
+        });
         root.addView(stop, new LinearLayout.LayoutParams(-1, -2));
-
         TextView note = new TextView(this);
-        note.setText("Saat Anda menekan MULAI, video kamera dan audio mikrofon akan dikirim ke semua server yang dipilih. Satu encoder digunakan untuk semua tujuan. Siaran tetap berjalan saat aplikasi diminimalkan; gunakan notifikasi untuk menghentikannya. Gunakan RTMPS bila tersedia.");
-        note.setTextColor(0xFF9BB8D7);
+        note.setText("Audio LIVE menggabungkan suara asli video dan musik latar. Volume keduanya dapat diatur terpisah saat LIVE. Aplikasi mencoba menyesuaikan sample rate dan audio mono/stereo secara otomatis; beberapa codec atau file yang rusak mungkin tetap tidak didukung.");
+        note.setTextColor(0xFFFFC477);
         note.setTextSize(11);
         LinearLayout.LayoutParams noteLp = new LinearLayout.LayoutParams(-1, -2);
-        noteLp.topMargin = 10;
+        noteLp.topMargin = 16;
         root.addView(note, noteLp);
         setContentView(root);
     }
 
-    @Override protected void onStart() {
-        super.onStart();
-        Intent serviceIntent = new Intent(this, RtmpBroadcastService.class);
-        bound = bindService(serviceIntent, connection, Context.BIND_AUTO_CREATE);
-    }
+    private SeekBar videoVolumeSeek;
+    private SeekBar musicVolumeSeek;
+    private final int[] eqGains = new int[]{0, 0, 0, 0, 0};
 
-    @Override protected void onStop() {
-        if (service != null) {
-            service.setStatusListener(null);
-            service.detachPreview();
-        }
-        if (bound) {
-            unbindService(connection);
-            bound = false;
-        }
-        service = null;
-        super.onStop();
-    }
-
-    private boolean hasStreamPermissions() {
-        return ContextCompat.checkSelfPermission(this, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
-            && ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-    }
-
-    private void startBroadcast() {
-        if (!hasStreamPermissions()) {
-            requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, REQUEST_STREAM_PERMISSIONS);
-            return;
-        }
-        if (Build.VERSION.SDK_INT >= 33 && !notificationPermissionRequested &&
-                checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
-            notificationPermissionRequested = true;
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, REQUEST_STREAM_PERMISSIONS);
-            return;
-        }
-        String confirmation = "Video kamera dan audio mikrofon akan dikirim ke semua server RTMP yang Anda pilih. Siaran dapat berlanjut saat aplikasi diminimalkan sampai Anda menghentikannya melalui aplikasi atau notifikasi. Lanjutkan?";
-        boolean hasUnencryptedRtmp = false;
-        for (String endpoint : urls) {
-            if (endpoint.regionMatches(true, 0, "rtmp://", 0, 7)) {
-                hasUnencryptedRtmp = true;
-                break;
+    private void addVolumeControl(LinearLayout root, String title, String extra, int fallback) {
+        TextView label = new TextView(this);
+        label.setText(title + "  " + getIntent().getIntExtra(extra, fallback) + "%");
+        label.setTextColor(0xFFFFFFFF);
+        label.setTextSize(13);
+        LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(-1, -2);
+        labelLp.topMargin = 14;
+        root.addView(label, labelLp);
+        SeekBar seek = new SeekBar(this);
+        seek.setMax(100);
+        seek.setProgress(getIntent().getIntExtra(extra, fallback));
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                label.setText(title + "  " + value + "%");
+                if (fromUser) updateLiveMix();
             }
-        }
-        if (hasUnencryptedRtmp) {
-            confirmation += "\n\nPERINGATAN KEAMANAN: RTMP biasa tidak mengenkripsi video, audio, dan Stream Key selama transmisi. Gunakan RTMPS jika server mendukungnya.";
-        }
-        new AlertDialog.Builder(this)
-            .setTitle("KONFIRMASI SIARAN")
-            .setMessage(confirmation)
-            .setNegativeButton("BATAL", null)
-            .setPositiveButton("MULAI SIARAN", (dialog, which) -> {
-                Intent intent = new Intent(this, RtmpBroadcastService.class);
-                intent.setAction(RtmpBroadcastService.ACTION_START);
-                intent.putStringArrayListExtra(RtmpBroadcastService.EXTRA_URLS, urls);
-                intent.putStringArrayListExtra(RtmpBroadcastService.EXTRA_LABELS, labels);
-                if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(this, intent);
-                else startService(intent);
-                updateStatus("Menyiapkan encoder dan menghubungkan semua tujuan...", false);
-            }).show();
-    }
-
-    private void switchCamera() {
-        if (service != null && service.isStreaming()) service.switchCamera();
-        else updateStatus("Mulai siaran terlebih dahulu untuk mengganti kamera.", false);
-    }
-
-    private void stopBroadcast() {
-        Intent intent = new Intent(this, RtmpBroadcastService.class).setAction(RtmpBroadcastService.ACTION_STOP);
-        startService(intent);
-        updateStatus("Perintah menghentikan semua siaran dikirim.", true);
-    }
-
-    private void updateStatus(String message, boolean good) {
-        runOnUiThread(() -> {
-            if (status != null && !isFinishing() && !isDestroyed()) {
-                status.setText(message);
-                status.setTextColor(good ? 0xFF65E6B2 : 0xFFFFB36B);
-            }
+            @Override public void onStartTrackingTouch(SeekBar bar) {}
+            @Override public void onStopTrackingTouch(SeekBar bar) {}
         });
+        root.addView(seek, new LinearLayout.LayoutParams(-1, -2));
+        if (EXTRA_VIDEO_VOLUME.equals(extra)) videoVolumeSeek = seek;
+        else musicVolumeSeek = seek;
+    }
+
+    private void addEqualizerControls(LinearLayout root) {
+        TextView heading = new TextView(this);
+        heading.setText("EQUALIZER 5-BAND");
+        heading.setTextColor(0xFFFFFFFF);
+        heading.setTextSize(14);
+        heading.setTypeface(null, android.graphics.Typeface.BOLD);
+        LinearLayout.LayoutParams headingLp = new LinearLayout.LayoutParams(-1, -2);
+        headingLp.topMargin = 18;
+        root.addView(heading, headingLp);
+        String[] names = new String[]{"Bass 60 Hz", "Low 250 Hz", "Mid 1 kHz", "High 4 kHz", "Treble 10 kHz"};
+        for (int i = 0; i < names.length; i++) {
+            final int band = i;
+            TextView label = new TextView(this);
+            label.setText(names[i] + "  0 dB");
+            label.setTextColor(0xFFB8CBE0);
+            label.setTextSize(12);
+            LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(-1, -2);
+            labelLp.topMargin = 5;
+            root.addView(label, labelLp);
+            SeekBar seek = new SeekBar(this);
+            seek.setMax(24);
+            seek.setProgress(12);
+            seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                    eqGains[band] = value - 12;
+                    label.setText(names[band] + "  " + (eqGains[band] > 0 ? "+" : "") + eqGains[band] + " dB");
+                    if (fromUser) updateLiveEq();
+                }
+                @Override public void onStartTrackingTouch(SeekBar bar) {}
+                @Override public void onStopTrackingTouch(SeekBar bar) {}
+            });
+            root.addView(seek, new LinearLayout.LayoutParams(-1, -2));
+        }
+    }
+
+    private void updateLiveEq() {
+        if (!streamingStarted) return;
+        Intent update = new Intent(this, RtmpBroadcastService.class).setAction(RtmpBroadcastService.ACTION_UPDATE_EQ);
+        update.putExtra(RtmpBroadcastService.EXTRA_EQ_GAINS, eqGains);
+        startService(update);
+    }
+
+    private void updateLiveMix() {
+        if (!streamingStarted) return;
+        Intent update = new Intent(this, RtmpBroadcastService.class).setAction(RtmpBroadcastService.ACTION_UPDATE_MIX);
+        update.putExtra(RtmpBroadcastService.EXTRA_VIDEO_VOLUME, videoVolumeSeek == null ? 100 : videoVolumeSeek.getProgress());
+        update.putExtra(RtmpBroadcastService.EXTRA_MUSIC_VOLUME, musicVolumeSeek == null ? 80 : musicVolumeSeek.getProgress());
+        startService(update);
+    }
+
+    private void confirmStart() {
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
+            return;
+        }
+        new AlertDialog.Builder(this).setTitle("MULAI TIKTOK LIVE?")
+            .setMessage("Video dan musik yang dipilih akan dikirim ke server TikTok. Pastikan akun memiliki akses LIVE RTMP dan Stream Key masih berlaku.")
+            .setNegativeButton("BATAL", null)
+            .setPositiveButton("MULAI", (d, w) -> startStreamService()).show();
+    }
+
+    private void startStreamService() {
+        Intent intent = new Intent(this, RtmpBroadcastService.class).setAction(RtmpBroadcastService.ACTION_START);
+        intent.putExtra(RtmpBroadcastService.EXTRA_ENDPOINT, endpoint);
+        intent.putExtra(RtmpBroadcastService.EXTRA_VIDEO_URI, videoUri);
+        intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_URI, musicUri);
+        intent.putExtra(RtmpBroadcastService.EXTRA_VIDEO_VOLUME, videoVolumeSeek == null ? 100 : videoVolumeSeek.getProgress());
+        intent.putExtra(RtmpBroadcastService.EXTRA_MUSIC_VOLUME, musicVolumeSeek == null ? 80 : musicVolumeSeek.getProgress());
+        intent.putExtra(RtmpBroadcastService.EXTRA_EQ_GAINS, eqGains);
+        if (Build.VERSION.SDK_INT >= 26) ContextCompat.startForegroundService(this, intent);
+        else startService(intent);
+        streamingStarted = true;
+        status.setText("Memulai encoder video dan musik. Pantau notifikasi untuk status koneksi.");
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
-        if (requestCode == REQUEST_STREAM_PERMISSIONS) {
-            if (hasStreamPermissions()) startBroadcast();
-            else updateStatus("Izin kamera dan mikrofon wajib diberikan untuk siaran.", false);
+        if (requestCode == REQUEST_NOTIFICATIONS) {
+            boolean granted = Build.VERSION.SDK_INT < 33 || checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
+            if (granted) confirmStart();
+            else status.setText("Izin notifikasi ditolak. Aktifkan notifikasi untuk kontrol siaran.");
         }
     }
 }
