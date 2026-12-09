@@ -19,12 +19,7 @@ import android.database.Cursor;
 import android.provider.MediaStore;
 import android.content.pm.PackageManager;
 import androidx.activity.ComponentActivity;
-import androidx.camera.core.CameraSelector;
-import androidx.camera.core.Preview;
-import androidx.camera.lifecycle.ProcessCameraProvider;
-import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
-import com.google.common.util.concurrent.ListenableFuture;
 import java.util.ArrayList;
 import android.view.*;
 import android.widget.*;
@@ -37,18 +32,14 @@ import javax.crypto.spec.GCMParameterSpec;
 
 public class MainActivity extends ComponentActivity {
     private static final int REQ_MEDIA = 301;
-    private static final int REQ_CAMERA = 302;
     private static final int REQ_NOTIFICATIONS = 303;
     private static final int MEDIA_VIDEO = 1;
     private static final int MEDIA_AUDIO = 2;
-    private static final int MEDIA_IMAGE = 3;
     private final int BG = Color.rgb(5, 13, 29);
     private final int PANEL = Color.rgb(13, 27, 51);
     private final int BLUE = Color.rgb(0, 184, 255);
     private final int WHITE = Color.WHITE;
     private VideoView video;
-    private ImageView imagePreview;
-    private PreviewView cameraPreview;
     private Uri musicUri;
     private android.media.MediaPlayer videoPlayer;
     private int videoVolume = 100, musicVolume = 80;
@@ -61,15 +52,11 @@ public class MainActivity extends ComponentActivity {
     private TextView quickVideoHint;
     private Uri videoUri;
     private int pendingMediaType = 0;
-    private ProcessCameraProvider cameraProvider;
-    private boolean frontCamera = false;
     private final ExecutorService thumbnailExecutor = Executors.newFixedThreadPool(3);
     private final Handler thumbnailHandler = new Handler(Looper.getMainLooper());
     private boolean unlockPromptShowing = false;
     private boolean authenticatedThisForeground = false;
     private boolean pendingMusicStart = false;
-    private CheckBox youtube, tiktok, facebook;
-    private boolean youtubeSelected, tiktokSelected, facebookSelected, instagramSelected;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -80,10 +67,6 @@ public class MainActivity extends ComponentActivity {
         musicVolume = prefs.getInt("music_volume", 80);
         videoMuted = prefs.getBoolean("video_muted", false);
         musicMuted = prefs.getBoolean("music_muted", false);
-        youtubeSelected = prefs.getBoolean("youtube_selected", false);
-        tiktokSelected = prefs.getBoolean("tiktok_selected", false);
-        facebookSelected = prefs.getBoolean("facebook_selected", false);
-        instagramSelected = prefs.getBoolean("instagram_selected", false);
         if (!requestDeviceUnlockIfEnabled()) buildScreen();
     }
 
@@ -107,8 +90,8 @@ public class MainActivity extends ComponentActivity {
         topBar.addView(logo, new LinearLayout.LayoutParams(dp(46), dp(46)));
         LinearLayout brandBlock = new LinearLayout(this);
         brandBlock.setOrientation(LinearLayout.VERTICAL);
-        TextView brand = text("MULTI LIVE STUDIO", 18, WHITE, true);
-        TextView tagline = text("LIVE VIDEO CONTROL", 10, 0xFF91B8D8, true);
+        TextView brand = text("TIKTOK VIDEO LIVE STUDIO", 17, WHITE, true);
+        TextView tagline = text("VIDEO + MUSIK • TIKTOK LIVE", 10, 0xFF91B8D8, true);
         brandBlock.addView(brand);
         brandBlock.addView(tagline);
         LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(0, -2, 1);
@@ -139,7 +122,7 @@ public class MainActivity extends ComponentActivity {
         statusLp.topMargin = dp(15);
         root.addView(statusPanel, statusLp);
 
-        TextView liveNotice = text("MODE SIARAN MANUAL RTMP/RTMPS  •  API PLATFORM BELUM DIAKTIFKAN", 11, 0xFFFFC477, true);
+        TextView liveNotice = text("KHUSUS TIKTOK • SIARAN VIDEO GALERI + MUSIK", 11, 0xFFFFC477, true);
         LinearLayout.LayoutParams liveNoticeLp = matchWrap();
         liveNoticeLp.topMargin = dp(7);
         root.addView(liveNotice, liveNoticeLp);
@@ -160,14 +143,7 @@ public class MainActivity extends ComponentActivity {
         video = new VideoView(this);
         video.setOnCompletionListener(mp -> video.start());
         preview.addView(video, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        imagePreview = new ImageView(this);
-        imagePreview.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        imagePreview.setVisibility(View.GONE);
-        preview.addView(imagePreview, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        cameraPreview = new PreviewView(this);
-        cameraPreview.setVisibility(View.GONE);
-        preview.addView(cameraPreview, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
-        previewPlaceholder = text("PILIH GAMBAR ATAU PEMUTAR", 12, 0xFF9BB8D7, true);
+        previewPlaceholder = text("PILIH VIDEO DARI GALERI", 12, 0xFF9BB8D7, true);
         previewPlaceholder.setGravity(Gravity.CENTER);
         FrameLayout.LayoutParams previewLabelLp = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
         preview.addView(previewPlaceholder, previewLabelLp);
@@ -215,26 +191,14 @@ public class MainActivity extends ComponentActivity {
         menuGrid.setColumnCount(2);
         menuGrid.setUseDefaultMargins(false);
 
-        Button imageButton = smallButton("▧  GAMBAR");
-        imageButton.setOnClickListener(v -> browseMedia(MEDIA_IMAGE));
         Button videoButton = smallButton("▶  VIDEO");
         videoButton.setOnClickListener(v -> browseMedia(MEDIA_VIDEO));
         Button audioButton = smallButton("♫  MUSIK");
         audioButton.setOnClickListener(v -> browseMedia(MEDIA_AUDIO));
-        Button cameraButton = smallButton("◉  KAMERA");
-        cameraButton.setOnClickListener(v -> startCameraMode());
-        Button switchCameraButton = smallButton("↻  GANTI KAMERA");
-        switchCameraButton.setOnClickListener(v -> {
-            frontCamera = !frontCamera;
-            if (cameraPreview.getVisibility() == View.VISIBLE) bindCamera();
-        });
-        Button broadcastButton = smallButton("●  LIVE RTMP");
+        Button broadcastButton = smallButton("●  TIKTOK LIVE VIDEO + MUSIK");
         broadcastButton.setOnClickListener(v -> launchBroadcast());
-        Button gameLiveButton = smallButton("🎮  LIVE GAME");
-        gameLiveButton.setOnClickListener(v -> launchScreenBroadcast());
 
-        Button[] menuButtons = {imageButton, videoButton, audioButton, cameraButton,
-            switchCameraButton, broadcastButton, gameLiveButton};
+        Button[] menuButtons = {videoButton, audioButton, broadcastButton};
         for (int i = 0; i < menuButtons.length; i++) {
             Button item = menuButtons[i];
             item.setTextSize(12);
@@ -373,79 +337,29 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void launchBroadcast() {
-        ArrayList<String> platforms = new ArrayList<>();
-        if (youtubeSelected) platforms.add("youtube");
-        if (tiktokSelected) platforms.add("tiktok");
-        if (facebookSelected) platforms.add("facebook");
-        if (instagramSelected) platforms.add("instagram");
-        if (platforms.isEmpty()) {
-            new AlertDialog.Builder(this)
-                .setMessage("Pilih platform dan simpan URL RTMP serta Stream Key melalui Pengaturan terlebih dahulu.")
-                .setPositiveButton("BUKA PENGATURAN", (d, w) -> openSettings())
+        if (videoUri == null || musicUri == null) {
+            new AlertDialog.Builder(this).setTitle("VIDEO DAN MUSIK BELUM DIPILIH")
+                .setMessage("Pilih satu video dan satu file musik terlebih dahulu.")
+                .setPositiveButton("PILIH VIDEO", (d, w) -> browseMedia(MEDIA_VIDEO))
+                .setNeutralButton("PILIH MUSIK", (d, w) -> browseMedia(MEDIA_AUDIO))
                 .setNegativeButton("BATAL", null).show();
             return;
         }
-        ArrayList<String> urls = new ArrayList<>();
-        ArrayList<String> labels = new ArrayList<>();
-        for (String platform : platforms) {
-            String server = readSecure(platform + "_server");
-            String key = readSecure(platform + "_key");
-            if (server.isEmpty() || key.isEmpty()) {
-                new AlertDialog.Builder(this)
-                    .setMessage("URL RTMP atau Stream Key untuk " + platform.toUpperCase() + " belum diatur. Lengkapi semua tujuan yang dipilih.")
-                    .setPositiveButton("ATUR SEKARANG", (d, w) -> openRtmpConfigDialog(platform))
-                    .setNegativeButton("BATAL", null).show();
-                return;
-            }
-            String endpoint = RtmpEndpoint.buildEndpoint(server, key);
-            if (endpoint == null) {
-                new AlertDialog.Builder(this)
-                    .setMessage("Alamat server atau Stream Key " + platform.toUpperCase() + " tidak valid. Periksa kembali pengaturannya.")
-                    .setPositiveButton("ATUR ULANG", (d, w) -> openRtmpConfigDialog(platform))
-                    .setNegativeButton("BATAL", null).show();
-                return;
-            }
-            urls.add(endpoint);
-            labels.add(platform);
+        String server = readSecure("tiktok_server");
+        String key = readSecure("tiktok_key");
+        String endpoint = server.isEmpty() || key.isEmpty() ? null : RtmpEndpoint.buildEndpoint(server, key);
+        if (endpoint == null) {
+            new AlertDialog.Builder(this).setMessage("Konfigurasi RTMP TikTok belum lengkap atau tidak valid.")
+                .setPositiveButton("ATUR TIKTOK", (d, w) -> openRtmpConfigDialog("tiktok"))
+                .setNegativeButton("BATAL", null).show();
+            return;
         }
         Intent intent = new Intent(this, BroadcastActivity.class);
-        intent.putStringArrayListExtra(BroadcastActivity.EXTRA_URLS, urls);
-        intent.putStringArrayListExtra(BroadcastActivity.EXTRA_LABELS, labels);
-        startActivity(intent);
-    }
-
-    private void launchScreenBroadcast() {
-        ArrayList<String> platforms = new ArrayList<>();
-        if (youtubeSelected) platforms.add("youtube");
-        if (tiktokSelected) platforms.add("tiktok");
-        if (facebookSelected) platforms.add("facebook");
-        if (instagramSelected) platforms.add("instagram");
-        if (platforms.isEmpty()) {
-            new AlertDialog.Builder(this)
-                .setMessage("Pilih platform dan simpan URL RTMP serta Stream Key melalui Pengaturan terlebih dahulu.")
-                .setPositiveButton("BUKA PENGATURAN", (d, w) -> openSettings())
-                .setNegativeButton("BATAL", null).show();
-            return;
-        }
-        ArrayList<String> urls = new ArrayList<>();
-        ArrayList<String> labels = new ArrayList<>();
-        for (String platform : platforms) {
-            String server = readSecure(platform + "_server");
-            String key = readSecure(platform + "_key");
-            String endpoint = server.isEmpty() || key.isEmpty() ? null : RtmpEndpoint.buildEndpoint(server, key);
-            if (endpoint == null) {
-                new AlertDialog.Builder(this)
-                    .setMessage("Konfigurasi RTMP " + platform.toUpperCase() + " belum lengkap atau tidak valid.")
-                    .setPositiveButton("ATUR SEKARANG", (d, w) -> openRtmpConfigDialog(platform))
-                    .setNegativeButton("BATAL", null).show();
-                return;
-            }
-            urls.add(endpoint);
-            labels.add(platform);
-        }
-        Intent intent = new Intent(this, ScreenBroadcastActivity.class);
-        intent.putStringArrayListExtra(ScreenBroadcastActivity.EXTRA_URLS, urls);
-        intent.putStringArrayListExtra(ScreenBroadcastActivity.EXTRA_LABELS, labels);
+        intent.putExtra(BroadcastActivity.EXTRA_ENDPOINT, endpoint);
+        intent.putExtra(BroadcastActivity.EXTRA_VIDEO_URI, videoUri.toString());
+        intent.putExtra(BroadcastActivity.EXTRA_MUSIC_URI, musicUri.toString());
+        intent.putExtra(BroadcastActivity.EXTRA_VIDEO_VOLUME, videoMuted ? 0 : videoVolume);
+        intent.putExtra(BroadcastActivity.EXTRA_MUSIC_VOLUME, musicMuted ? 0 : musicVolume);
         startActivity(intent);
     }
 
@@ -455,7 +369,7 @@ public class MainActivity extends ComponentActivity {
         menu.setPadding(dp(8), dp(4), dp(8), dp(4));
         GridLayout settingsGrid = new GridLayout(this);
         settingsGrid.setColumnCount(2);
-        Button integrations = actionButton("🔗\\nPLATFORM & RTMP", true);
+        Button integrations = actionButton("♪\\nTIKTOK RTMP", true);
         integrations.setOnClickListener(v -> openIntegrationSettings());
         Button security = actionButton("🛡\\nKEAMANAN", false);
         security.setOnClickListener(v -> openSecuritySettings());
@@ -473,7 +387,7 @@ public class MainActivity extends ComponentActivity {
             settingsGrid.addView(item, lp);
         }
         menu.addView(settingsGrid, matchWrap());
-        TextView hint = text("Pilih tujuan siaran manual atau atur keamanan perangkat.", 11, 0xFF9BB8D7, false);
+        TextView hint = text("Atur koneksi TikTok RTMP atau keamanan perangkat.", 11, 0xFF9BB8D7, false);
         LinearLayout.LayoutParams hintLp = matchWrap(); hintLp.topMargin = dp(8);
         menu.addView(hint, hintLp);
         new AlertDialog.Builder(this)
@@ -565,81 +479,30 @@ public class MainActivity extends ComponentActivity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(8), dp(4), dp(8), dp(4));
 
-        TextView intro = text("Pilih tujuan siaran manual. Tombol dashboard hanya membuka situs resmi di browser; login akun dan API platform belum dihubungkan ke aplikasi.", 12, 0xFFB8CBE0, false);
+        TextView intro = text("Aplikasi ini khusus untuk siaran TikTok. Login dilakukan melalui halaman resmi TikTok di browser. Aplikasi tidak meminta password akun TikTok dan belum menggunakan OAuth/API resmi.", 12, 0xFFB8CBE0, false);
         content.addView(intro, matchWrap());
 
-        CheckBox yt = platformCheck("▶", "YouTube", "Pilih tujuan siaran");
-        CheckBox tt = platformCheck("♪", "TikTok", "Pilih tujuan siaran");
-        CheckBox fb = platformCheck("f", "Facebook", "Pilih tujuan siaran");
-        CheckBox ig = platformCheck("◎", "Instagram", "Pilih tujuan siaran");
-        yt.setChecked(youtubeSelected);
-        tt.setChecked(tiktokSelected);
-        fb.setChecked(facebookSelected);
-        ig.setChecked(instagramSelected);
-        GridLayout platformGrid = new GridLayout(this);
-        platformGrid.setColumnCount(2);
-        CheckBox[] platformChecks = {yt, tt, fb, ig};
-        for (int i = 0; i < platformChecks.length; i++) {
-            CheckBox item = platformChecks[i];
-            GridLayout.LayoutParams platformLp = new GridLayout.LayoutParams(
-                GridLayout.spec(i / 2), GridLayout.spec(i % 2, 1f));
-            platformLp.width = 0;
-            platformLp.height = dp(54);
-            platformLp.setMargins(dp(3), dp(2), dp(3), dp(2));
-            platformGrid.addView(item, platformLp);
-        }
-        LinearLayout.LayoutParams platformGridLp = matchWrap();
-        platformGridLp.topMargin = dp(8);
-        content.addView(platformGrid, platformGridLp);
+        TextView platform = text("♪  TIKTOK LIVE", 18, WHITE, true);
+        LinearLayout.LayoutParams platformLp = matchWrap();
+        platformLp.topMargin = dp(12);
+        content.addView(platform, platformLp);
 
-        Button savePlatforms = actionButton("SIMPAN PILIHAN PLATFORM", true);
-        LinearLayout.LayoutParams savePlatformsLp = matchWrap();
-        savePlatformsLp.topMargin = dp(8);
-        content.addView(savePlatforms, savePlatformsLp);
-        savePlatforms.setOnClickListener(v -> {
-            youtubeSelected = yt.isChecked();
-            tiktokSelected = tt.isChecked();
-            facebookSelected = fb.isChecked();
-            instagramSelected = ig.isChecked();
-            getSharedPreferences("studio_settings", MODE_PRIVATE).edit()
-                .putBoolean("youtube_selected", youtubeSelected)
-                .putBoolean("tiktok_selected", tiktokSelected)
-                 .putBoolean("facebook_selected", facebookSelected)
-                .putBoolean("instagram_selected", instagramSelected)
-                .apply();
-            StringBuilder selected = new StringBuilder();
-            if (youtubeSelected) selected.append("YouTube, ");
-            if (tiktokSelected) selected.append("TikTok, ");
-            if (facebookSelected) selected.append("Facebook, ");
-            if (instagramSelected) selected.append("Instagram, ");
-            if (selected.length() > 0) selected.setLength(selected.length() - 2);
-            setStatus(selected.length() == 0 ? "Belum ada platform dipilih" : "Platform tersimpan: " + selected, selected.length() > 0);
-            new AlertDialog.Builder(this)
-                .setMessage(selected.length() == 0 ? "Belum ada platform yang dipilih." : "Pilihan platform berhasil disimpan: " + selected)
-                .setPositiveButton("OK", null).show();
-        });
-
-        addPlatformLoginButton(content, "▶", "BUKA YOUTUBE STUDIO", "https://studio.youtube.com/");
         addPlatformLoginButton(content, "♪", "BUKA TIKTOK LIVE CENTER", "https://www.tiktok.com/live/creator-center");
-        addPlatformLoginButton(content, "f", "BUKA FACEBOOK LIVE PRODUCER", "https://www.facebook.com/live/producer/");
-        addPlatformLoginButton(content, "◎", "BUKA INSTAGRAM LIVE PRODUCER", "https://www.instagram.com/");
 
-        TextView divider = text("SETELAH LOGIN", 12, BLUE, true);
-        LinearLayout.LayoutParams dividerLp = matchWrap();
-        dividerLp.topMargin = dp(14);
-        content.addView(divider, dividerLp);
-        TextView guide = text("Kembali ke Multi Live Studio, lalu atur alamat RTMP dan Stream Key dari dashboard platform jika ingin memakai siaran RTMP. Login di browser belum otomatis menghubungkan akun ke aplikasi.", 11, 0xFFFFC477, false);
+        TextView guide = text("Jika akun Anda memiliki akses LIVE dengan Server URL dan Stream Key, salin keduanya dari TikTok LIVE Center lalu masukkan di bawah. Kelayakan LIVE dan ketersediaan streaming key ditentukan TikTok.", 11, 0xFFFFC477, false);
         LinearLayout.LayoutParams guideLp = matchWrap();
-        guideLp.topMargin = dp(6);
+        guideLp.topMargin = dp(12);
         content.addView(guide, guideLp);
 
-        addRtmpConfigButton(content, "ATUR RTMP YOUTUBE", "youtube");
-        addRtmpConfigButton(content, "ATUR RTMP TIKTOK", "tiktok");
-        addRtmpConfigButton(content, "ATUR RTMP FACEBOOK", "facebook");
-        addRtmpConfigButton(content, "ATUR RTMP INSTAGRAM", "instagram");
+        addRtmpConfigButton(content, "ATUR SERVER RTMP & STREAM KEY TIKTOK", "tiktok");
+
+        TextView privacy = text("Gunakan Stream Key secara pribadi. Jangan kirim atau bagikan kepada siapa pun. Membuka Live Center tidak otomatis menghubungkan akun ke aplikasi.", 10, 0xFF9BB8D7, false);
+        LinearLayout.LayoutParams privacyLp = matchWrap();
+        privacyLp.topMargin = dp(10);
+        content.addView(privacy, privacyLp);
 
         new AlertDialog.Builder(this)
-            .setTitle("PENGATURAN PLATFORM")
+            .setTitle("PENGATURAN TIKTOK LIVE")
             .setView(content)
             .setNegativeButton("TUTUP", (d, w) -> d.dismiss())
             .show();
@@ -672,7 +535,7 @@ public class MainActivity extends ComponentActivity {
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
         form.setPadding(dp(8), dp(4), dp(8), dp(4));
-        TextView info = text("instagram".equals(platform) ? "Buka instagram.com melalui browser desktop → Buat → Live video. Salin Server URL dan Stream Key yang ditampilkan Live Producer. Akses bergantung pada kelayakan akun; Stream Key dapat berubah atau kedaluwarsa. Jangan bagikan Stream Key." : "Masukkan alamat RTMP dan Stream Key dari menu Live platform. Jangan bagikan Stream Key kepada siapa pun.", 11, 0xFF9BB8D7, false);
+        TextView info = text("Masukkan Server URL dan Stream Key yang diberikan TikTok LIVE Center. Akses LIVE streaming key bergantung pada kelayakan akun TikTok. Jangan bagikan Stream Key kepada siapa pun.", 11, 0xFF9BB8D7, false);
         form.addView(info, matchWrap());
         EditText server = new EditText(this);
         server.setSingleLine(true);
@@ -771,35 +634,18 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void prepareLive() {
-        StringBuilder chosen = new StringBuilder();
-        if (youtubeSelected) chosen.append("YouTube, ");
-        if (tiktokSelected) chosen.append("TikTok, ");
-        if (facebookSelected) chosen.append("Facebook, ");
-        if (instagramSelected) chosen.append("Instagram, ");
-        if (chosen.length() == 0) {
-            setStatus("Pilih platform melalui Pengaturan ⚙", false);
-            return;
-        }
-        chosen.setLength(chosen.length() - 2);
-        setStatus("Platform dipilih: " + chosen, true);
+        String server = readSecure("tiktok_server");
+        String key = readSecure("tiktok_key");
+        boolean configured = RtmpEndpoint.buildEndpoint(server, key) != null;
+        setStatus(configured ? "TikTok RTMP siap dikonfigurasi" : "Atur Server URL dan Stream Key TikTok", configured);
         new AlertDialog.Builder(this)
-            .setTitle("PERSIAPAN LIVE")
-            .setMessage("Platform yang dipilih: " + chosen + "\n\nPengaturan platform tersimpan. Siaran langsung belum dimulai.")
-            .setPositiveButton("MENGERTI", (d, w) -> d.dismiss())
+            .setTitle("PERSIAPAN TIKTOK LIVE")
+            .setMessage(configured
+                ? "Konfigurasi RTMP TikTok tersimpan. Tekan LIVE RTMP untuk memulai siaran."
+                : "Buka Pengaturan → TikTok Live, lalu masukkan Server URL dan Stream Key dari TikTok LIVE Center.")
+            .setPositiveButton(configured ? "MENGERTI" : "ATUR SEKARANG",
+                (d, w) -> { if (!configured) openSettings(); })
             .show();
-    }
-
-    private CheckBox platformCheck(String symbol, String name, String detail) {
-        CheckBox c = new CheckBox(this);
-        c.setText(symbol + "   " + name + "     •     " + detail);
-        c.setTextColor(WHITE);
-        c.setTextSize(15);
-        c.setTypeface(null, Typeface.BOLD);
-        c.setButtonTintList(new ColorStateList(
-            new int[][] { new int[] { android.R.attr.state_checked }, new int[] {} },
-            new int[] { BLUE, 0xFF7186A5 }));
-        c.setPadding(dp(6), dp(8), dp(6), dp(8));
-        return c;
     }
 
     private void section(LinearLayout root, String number, String title, String subtitle) {
@@ -849,8 +695,8 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void browseMedia(int type) {
-        if (Build.VERSION.SDK_INT >= 34 && (type == MEDIA_VIDEO || type == MEDIA_IMAGE)) {
-            String mediaPermission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
+        if (Build.VERSION.SDK_INT >= 34 && type == MEDIA_VIDEO) {
+            String mediaPermission = "android.permission.READ_MEDIA_VIDEO";
             String selectedPermission = "android.permission.READ_MEDIA_VISUAL_USER_SELECTED";
             boolean hasFull = checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED;
             boolean hasSelected = checkSelfPermission(selectedPermission) == PackageManager.PERMISSION_GRANTED;
@@ -860,8 +706,7 @@ public class MainActivity extends ComponentActivity {
                 return;
             }
         } else if (Build.VERSION.SDK_INT >= 33) {
-            String permission = type == MEDIA_AUDIO ? "android.permission.READ_MEDIA_AUDIO" :
-                type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
+            String permission = type == MEDIA_AUDIO ? "android.permission.READ_MEDIA_AUDIO" : "android.permission.READ_MEDIA_VIDEO";
             if (checkSelfPermission(permission) != PackageManager.PERMISSION_GRANTED) {
                 pendingMediaType = type; requestPermissions(new String[]{permission}, REQ_MEDIA); return;
             }
@@ -979,8 +824,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void showMediaLibrary(int type) {
-        Uri collection = type == MEDIA_VIDEO ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI :
-            type == MEDIA_AUDIO ? MediaStore.Audio.Media.EXTERNAL_CONTENT_URI : MediaStore.Images.Media.EXTERNAL_CONTENT_URI;
+        Uri collection = type == MEDIA_VIDEO ? MediaStore.Video.Media.EXTERNAL_CONTENT_URI : MediaStore.Audio.Media.EXTERNAL_CONTENT_URI;
         String[] columns = {MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME};
         Cursor cursor = null;
         ArrayList<MediaItem> items = new ArrayList<>();
@@ -1005,8 +849,7 @@ public class MainActivity extends ComponentActivity {
             return;
         }
 
-        String title = type == MEDIA_VIDEO ? "PILIH VIDEO" :
-            type == MEDIA_AUDIO ? "PILIH MUSIK" : "PILIH GAMBAR";
+        String title = type == MEDIA_VIDEO ? "PILIH VIDEO" : "PILIH MUSIK";
         if (type == MEDIA_AUDIO) {
             String[] names = new String[items.size()];
             for (int i = 0; i < items.size(); i++) names[i] = "♫   " + items.get(i).name;
@@ -1028,8 +871,7 @@ public class MainActivity extends ComponentActivity {
         grid.setOnItemClickListener((parent, view, position, id) ->
             openMedia(type, items.get(position).uri));
 
-        TextView hint = text("Ketuk thumbnail untuk membuka " +
-            (type == MEDIA_VIDEO ? "video" : "gambar") + ".", 11, 0xFF9BB8D7, false);
+        TextView hint = text("Ketuk thumbnail untuk memilih video.", 11, 0xFF9BB8D7, false);
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.addView(hint, matchWrap());
@@ -1104,9 +946,6 @@ public class MainActivity extends ComponentActivity {
                     } else if (mediaType == MEDIA_VIDEO) {
                         bitmap = MediaStore.Video.Thumbnails.getThumbnail(
                             getContentResolver(), item.id, MediaStore.Video.Thumbnails.MINI_KIND, null);
-                    } else {
-                        bitmap = MediaStore.Images.Thumbnails.getThumbnail(
-                            getContentResolver(), item.id, MediaStore.Images.Thumbnails.MINI_KIND, null);
                     }
                 } catch (Exception ignored) { }
                 final Bitmap result = bitmap;
@@ -1123,11 +962,9 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void openMedia(int type, Uri uri) {
-        cameraPreview.setVisibility(View.GONE);
-        if (cameraProvider != null) cameraProvider.unbindAll();
         if (type == MEDIA_VIDEO) {
             videoUri = uri; videoPlayer = null;
-            imagePreview.setVisibility(View.GONE); video.setVisibility(View.VISIBLE);
+            video.setVisibility(View.VISIBLE);
             previewPlaceholder.setVisibility(View.GONE);
             video.setOnPreparedListener(mp -> {
                 videoPlayer = mp;
@@ -1137,10 +974,6 @@ public class MainActivity extends ComponentActivity {
             });
             video.setVideoURI(uri);
             setStatus("Video dipilih dari library perangkat", true);
-        } else if (type == MEDIA_IMAGE) {
-            video.pause(); videoPlayer = null; video.setVisibility(View.GONE); imagePreview.setVisibility(View.VISIBLE);
-            imagePreview.setImageURI(uri); previewPlaceholder.setVisibility(View.GONE);
-            setStatus("Gambar dibuka dari penyimpanan perangkat", true);
         } else {
             musicUri = uri;
             playMusic();
@@ -1148,32 +981,7 @@ public class MainActivity extends ComponentActivity {
     }
 
     private void showVideo() {
-        cameraPreview.setVisibility(View.GONE); imagePreview.setVisibility(View.GONE);
         video.setVisibility(View.VISIBLE); previewPlaceholder.setVisibility(View.GONE);
-    }
-
-    private void startCameraMode() {
-        if (checkSelfPermission("android.permission.CAMERA") != PackageManager.PERMISSION_GRANTED) {
-            requestPermissions(new String[]{"android.permission.CAMERA"}, REQ_CAMERA); return;
-        }
-        video.pause(); videoPlayer = null; video.setVisibility(View.GONE); imagePreview.setVisibility(View.GONE);
-        cameraPreview.setVisibility(View.VISIBLE); previewPlaceholder.setVisibility(View.GONE);
-        bindCamera();
-    }
-
-    private void bindCamera() {
-        ListenableFuture<ProcessCameraProvider> future = ProcessCameraProvider.getInstance(this);
-        future.addListener(() -> {
-            try {
-                cameraProvider = future.get();
-                Preview previewUseCase = new Preview.Builder().build();
-                previewUseCase.setSurfaceProvider(cameraPreview.getSurfaceProvider());
-                CameraSelector selector = new CameraSelector.Builder()
-                    .requireLensFacing(frontCamera ? CameraSelector.LENS_FACING_FRONT : CameraSelector.LENS_FACING_BACK).build();
-                cameraProvider.unbindAll(); cameraProvider.bindToLifecycle(this, selector, previewUseCase);
-                setStatus("Kamera perangkat aktif — pratinjau lokal", true);
-            } catch (Exception e) { setStatus("Kamera tidak dapat diaktifkan", false); }
-        }, ContextCompat.getMainExecutor(this));
     }
 
     @Override public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
@@ -1185,19 +993,15 @@ public class MainActivity extends ComponentActivity {
             if (type == MEDIA_AUDIO) allowed = Build.VERSION.SDK_INT >= 33
                 ? checkSelfPermission("android.permission.READ_MEDIA_AUDIO") == PackageManager.PERMISSION_GRANTED
                 : checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") == PackageManager.PERMISSION_GRANTED;
-            else if (Build.VERSION.SDK_INT >= 34) {
-                String mediaPermission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
-                allowed = checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED ||
+            else if (Build.VERSION.SDK_INT >= 34 && type == MEDIA_VIDEO) {
+                allowed = checkSelfPermission("android.permission.READ_MEDIA_VIDEO") == PackageManager.PERMISSION_GRANTED ||
                     checkSelfPermission("android.permission.READ_MEDIA_VISUAL_USER_SELECTED") == PackageManager.PERMISSION_GRANTED;
             } else if (Build.VERSION.SDK_INT >= 33) {
-                String mediaPermission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_IMAGES";
+                String mediaPermission = type == MEDIA_VIDEO ? "android.permission.READ_MEDIA_VIDEO" : "android.permission.READ_MEDIA_AUDIO";
                 allowed = checkSelfPermission(mediaPermission) == PackageManager.PERMISSION_GRANTED;
             } else allowed = checkSelfPermission("android.permission.READ_EXTERNAL_STORAGE") == PackageManager.PERMISSION_GRANTED;
             if (allowed) { showMediaLibrary(type); if (type == MEDIA_VIDEO) refreshQuickVideoLibrary(); } else setStatus("Izin media tidak diberikan", false);
-        } else if (requestCode == REQ_CAMERA && results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED) {
-            startCameraMode();
-        } else if (requestCode == REQ_CAMERA) setStatus("Izin kamera tidak diberikan", false);
-        else if (requestCode == REQ_NOTIFICATIONS) {
+        } else if (requestCode == REQ_NOTIFICATIONS) {
             boolean granted = Build.VERSION.SDK_INT < 33 ||
                 checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
             if (!granted) setStatus("Izin notifikasi ditolak — musik tetap dapat diputar, tetapi kontrol notifikasi mungkin tidak terlihat", false);
@@ -1311,7 +1115,6 @@ public class MainActivity extends ComponentActivity {
     }
 
     @Override protected void onDestroy() {
-        if (cameraProvider != null) cameraProvider.unbindAll();
         thumbnailExecutor.shutdownNow();
         super.onDestroy();
     }

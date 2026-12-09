@@ -1,54 +1,37 @@
-# QA test plan — MULTI LIVE STUDIO
+# Rencana Pengujian — TikTok Video Live Studio
 
-This plan must be run on physical Android devices before public release. Automated build success is not a substitute for device testing.
+## Pemeriksaan build
+- [ ] Jalankan `gradle testDebugUnitTest assembleDebug`.
+- [ ] Pastikan APK terpasang pada perangkat Android minimum API 23 dan perangkat Android terbaru.
+- [ ] Periksa permission aplikasi: tidak meminta CAMERA atau RECORD_AUDIO.
 
-## Installation and permissions
-- [ ] Install the signed APK over a clean device profile.
-- [ ] Launch with all permissions denied; confirm the app remains usable and explains unavailable features.
-- [ ] Grant/revoke camera and microphone permissions.
-- [ ] Android 13+: allow and deny notification permission; verify music and broadcast controls behave safely.
-- [ ] Android 13 (API 33): verify image, video, and audio buttons request the matching READ_MEDIA_IMAGES, READ_MEDIA_VIDEO, and READ_MEDIA_AUDIO permissions.
-- [ ] Android 14+: test full and selected-photo/video access for the media library.
-- [ ] Android 6–12: test legacy shared storage access and media listing.
+## Pemutaran lokal
+- [ ] Pilih video dari galeri.
+- [ ] Pastikan video tampil dan dapat diputar berulang.
+- [ ] Pilih file musik.
+- [ ] Pastikan musik diputar dan kontrol notifikasi berfungsi.
+- [ ] Uji file video dan audio dengan codec berbeda.
 
-## Media library and player
-- [ ] Open image and video gallery; confirm thumbnails and filenames match the selected item.
-- [ ] Select several videos from the quick library; confirm each selection replaces the previous preview.
-- [ ] Test a large video, rotated video, unsupported codec, deleted media, and unavailable URI.
-- [ ] Confirm video looping, play, and pause behavior.
-- [ ] Set video volume to 0%, 30%, and 100%; confirm mute/unmute and persistence after app restart.
-- [ ] Set music volume to 0%, 30%, and 100%; confirm mute/unmute, live changes during playback, and persistence after app restart.
-- [ ] Confirm changing music volume does not change video volume, and vice versa.
-- [ ] Confirm local volume controls are not presented as RTMP broadcast audio mixing.
-- [ ] Play music, minimize app, lock screen, pause/resume/stop from notification.
-- [ ] Test incoming call/audio focus interruption and Bluetooth headset route changes.
-- [ ] Deny notification permission and confirm no crash or false success state.
+## Streaming TikTok
+- [ ] Gunakan akun yang memang memiliki akses TikTok LIVE RTMP.
+- [ ] Masukkan Server URL dan Stream Key dari TikTok LIVE Center.
+- [ ] Uji RTMPS jika tersedia.
+- [ ] Pastikan gambar video sampai ke LIVE.
+- [ ] Pastikan suara asli video dan musik latar terdengar bersamaan di LIVE.
+- [ ] Pastikan loop video dan musik tetap stabil.
+- [ ] Uji jaringan lambat, putus-sambung, dan Stream Key tidak valid.
+- [ ] Hentikan siaran dari aplikasi dan notifikasi.
+- [ ] Minimalkan aplikasi saat LIVE dan pastikan siaran tetap berlangsung.
+- [ ] Matikan layar perangkat selama LIVE dan pastikan video/audio tetap diterima.
+- [ ] Uji setelah 15, 30, dan 60 menit dengan layar mati.
+- [ ] Uji pada mode hemat baterai dan dokumentasikan pembatasan khusus tiap merek perangkat.
+- [ ] Pastikan Wake Lock dilepas setelah LIVE dihentikan.
 
-## Camera and manual RTMP/RTMPS
-- [ ] Test front and rear cameras on more than one device.
-- [ ] Verify camera and microphone permission prompts happen before capture.
-- [ ] Confirm the broadcast disclosure is visible before the user starts sending.
-- [ ] Test one RTMP destination and then two or more RTMP destinations.
-- [ ] Test RTMPS destination, invalid host, invalid port, empty key, and malformed URL.
-- [ ] Confirm one destination failing does not silently report all destinations as connected.
-- [ ] Confirm status and notification reflect connect, auth failure, disconnect, and stop.
-- [ ] Minimize app and lock screen; verify broadcast continues and stop action ends all streams.
-- [ ] Switch camera while streaming.
-- [ ] Test Wi-Fi to mobile data transition, weak upload, packet loss, and reconnect.
-- [ ] Confirm Stream Keys are never printed in logs, notifications, or user-facing errors.
-
-## Security and lifecycle
-- [ ] Enable app lock and verify it on cold launch and after returning from background.
-- [ ] Verify app lock behavior after cancelling device credential prompt.
-- [ ] Save, read, and delete RTMP credentials; clear app data and verify key invalidation is handled safely.
-- [ ] Verify backup is disabled and cleartext network policy remains enabled.
-- [ ] Test rotation, multi-window, process recreation, low memory, and force-stop.
-- [ ] Run a dependency/SBOM scan and independent security review.
-
-## Release and store
-- [ ] Review the final AAB, signing certificate, package ID, version code, and target API.
-- [ ] Verify privacy policy and terms URLs on a public browser.
-- [ ] Complete Data safety based on the final binary and explicit user-initiated RTMP transmission.
-- [ ] Capture genuine screenshots from the final app on a physical device.
-- [ ] Complete content rating, target audience, app access, and support contact details.
-- [ ] Run internal testing before any production rollout.
+## Pemeriksaan audio campuran
+- [ ] Uji volume video 0%, 50%, dan 100% tanpa mengubah volume musik.
+- [ ] Uji volume musik 0%, 50%, dan 100% tanpa mengubah volume video.
+- [ ] Uji video tanpa track audio; musik tetap harus terdengar.
+- [ ] Uji file dengan sample rate berbeda dan kombinasi mono/stereo; pastikan normalisasi PCM menghasilkan audio yang stabil.
+- [ ] Uji file dengan codec tidak didukung atau track audio rusak; pastikan aplikasi menampilkan kegagalan tanpa crash.
+- [ ] Uji sinkronisasi, clipping, looping, dan kestabilan siaran minimal 60 menit.
+- [ ] Uji beberapa codec dan perangkat Android fisik.
