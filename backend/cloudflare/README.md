@@ -21,7 +21,7 @@ The Wrangler configuration is set to the existing D1 database:
 - Database ID: configured in `wrangler.toml`
 - Migration: `migrations/0001_initial.sql`
 
-The initial migration creates `oauth_states` and `connected_accounts`. It has been applied manually in the Cloudflare D1 Console; verify the tables before deploying.
+The initial migration creates `oauth_states` and `connected_accounts`. Apply it to the selected D1 database before enabling future OAuth features. The current readiness endpoint runs `SELECT 1 AS ok` to verify that the Worker can actually query D1; a binding that exists but cannot query returns HTTP 503.
 
 ## Deploy without buying a domain
 
