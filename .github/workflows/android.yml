@@ -57,7 +57,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          mapfile -d '' packages < <(find app/build/outputs -type f \\( -name '*.apk' -o -name '*.aab' \\) -print0)
+          mapfile -d '' packages < <(find app/build/outputs -type f \( -name '*.apk' -o -name '*.aab' \) -print0)
           if [ "${#packages[@]}" -eq 0 ]; then
             echo "No APK or AAB package found" >&2
             exit 1
@@ -129,4 +129,6 @@ jobs:
           tag_name: studio-v${{ github.run_number }}
           name: Multi Live Studio v${{ github.run_number }}
           make_latest: true
-          files: |\n            app/build/outputs/apk/release/*.apk\n            checksums/*
+          files: |
+            app/build/outputs/apk/release/*.apk
+            checksums/*
