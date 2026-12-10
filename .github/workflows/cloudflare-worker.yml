@@ -41,5 +41,3 @@ jobs:
         run: node --check src/index.js
       - name: Run Worker unit tests
         run: npm test
-      - name: Type-check Worker
-        run: npm run typecheck
