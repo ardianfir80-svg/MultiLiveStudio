@@ -4,10 +4,24 @@ plugins {
 
 def appVersionCode = (project.findProperty("versionCode") ?: "1").toInteger()
 def appVersionName = "1.0." + appVersionCode
+def tiktokClientKey = System.getenv("TIKTOK_CLIENT_KEY") ?: (project.findProperty("tiktokClientKey") ?: "")
+def tiktokRedirectUri = System.getenv("TIKTOK_REDIRECT_URI") ?: (project.findProperty("tiktokRedirectUri") ?: "")
+def escapeBuildConfig = { value -> value.replace("\\", "\\\\").replace('"', '\\"') }
+
+if (!tiktokRedirectUri.isEmpty()) {
+    def parsedRedirect = new URI(tiktokRedirectUri)
+    if (parsedRedirect.scheme != "https" || !parsedRedirect.host || parsedRedirect.userInfo || parsedRedirect.fragment) {
+        throw new GradleException("TIKTOK_REDIRECT_URI must be a valid HTTPS URI without user info or fragment.")
+    }
+}
 
 android {
     namespace 'com.multilivestudio.app'
     compileSdk 36
+
+    buildFeatures {
+        buildConfig true
+    }
 
     defaultConfig {
         applicationId 'com.multilivestudio.app'
@@ -15,6 +29,9 @@ android {
         targetSdk 36
         versionCode appVersionCode
         versionName appVersionName
+        buildConfigField "String", "TIKTOK_CLIENT_KEY", '"' + escapeBuildConfig(tiktokClientKey) + '"'
+        buildConfigField "String", "TIKTOK_REDIRECT_URI", '"' + escapeBuildConfig(tiktokRedirectUri) + '"'
+        buildConfigField "boolean", "TIKTOK_LOGIN_CONFIGURED", String.valueOf(!tiktokClientKey.isEmpty() && !tiktokRedirectUri.isEmpty())
     }
 
     signingConfigs {
@@ -51,5 +68,8 @@ dependencies {
     implementation "androidx.activity:activity:1.9.3"
     implementation "com.google.guava:guava:33.3.1-android"
     implementation "com.github.pedroSG94.RootEncoder:library:2.8.2"
+
+    implementation "com.tiktok.open.sdk:tiktok-open-sdk-core:2.4.0"
+    implementation "com.tiktok.open.sdk:tiktok-open-sdk-auth:2.4.0"
     testImplementation "junit:junit:4.13.2"
 }
