@@ -3,6 +3,7 @@ from __future__ import annotations
 import os
 from fastapi import FastAPI
 from fastapi.responses import JSONResponse
+from app.integration import router as integration_router
 
 app = FastAPI(
     title="MultiLiveStudio Python API",
@@ -27,3 +28,6 @@ def readiness():
         "missing_settings": missing,
     }
     return JSONResponse(status_code=200 if not missing else 503, content=payload)
+
+
+app.include_router(integration_router)
