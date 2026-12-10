@@ -17,19 +17,30 @@ export default {
     }
 
     if (request.method === "GET" && url.pathname === "/api/v1/readiness") {
-      const hasDb = Boolean(env.DB);
       const hasGoogleClient = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET);
       const hasTokenEncryptionKey = Boolean(env.TOKEN_ENCRYPTION_KEY);
+      let database = "not_configured";
+
+      if (env.DB) {
+        try {
+          const result = await env.DB.prepare("SELECT 1 AS ok").first();
+          database = result?.ok === 1 ? "connected" : "unavailable";
+        } catch {
+          database = "unavailable";
+        }
+      }
+
+      const ready = database === "connected";
       return json({
         service: "multi-live-studio-api",
-        backend: "available",
-        database: hasDb ? "bound" : "not_configured",
+        backend: ready ? "available" : "degraded",
+        database,
         youtubeOAuth: "not_implemented",
         googleCredentials: hasGoogleClient ? "configured" : "missing",
         tokenEncryption: hasTokenEncryptionKey ? "configured" : "missing",
         liveCreation: "disabled",
         note: "Readiness only. Account linking and live creation are not enabled in this scaffold.",
-      });
+      }, ready ? 200 : 503);
     }
 
     if (url.pathname.startsWith("/api/")) {
