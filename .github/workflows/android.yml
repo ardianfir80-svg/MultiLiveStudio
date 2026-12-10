@@ -55,7 +55,7 @@ jobs:
 
       - name: Upload Android release lint report
         if: always() && steps.signing.outputs.has_signing == 'true'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: MultiLiveStudio-ANDROID-LINT-v${{ github.run_number }}
           path: |
@@ -87,7 +87,7 @@ jobs:
           echo "All generated package checksums verified successfully."
 
       - name: Upload checksum reports
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: MultiLiveStudio-CHECKSUMS-v${{ github.run_number }}
           path: checksums/*
@@ -102,7 +102,7 @@ jobs:
           rsvg-convert -w 1024 -h 500 -o store-assets/rendered/feature-graphic-1024x500.png store-assets/source/feature-graphic.svg
 
       - name: Upload Play Store artwork
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: MultiLiveStudio-PLAY-STORE-ASSETS-v${{ github.run_number }}
           path: store-assets/rendered/*.png
@@ -110,7 +110,7 @@ jobs:
 
       - name: Upload signed release APK
         if: ${{ steps.signing.outputs.has_signing == 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: MultiLiveStudio-RELEASE-v${{ github.run_number }}
           path: app/build/outputs/apk/release/*.apk
@@ -118,7 +118,7 @@ jobs:
 
       - name: Upload Google Play Android App Bundle
         if: ${{ steps.signing.outputs.has_signing == 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: MultiLiveStudio-PLAY-AAB-v${{ github.run_number }}
           path: app/build/outputs/bundle/release/*.aab
@@ -126,7 +126,7 @@ jobs:
 
       - name: Upload debug APK for testing only
         if: ${{ steps.signing.outputs.has_signing != 'true' }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: MultiLiveStudio-DEBUG-TEST-ONLY-v${{ github.run_number }}
           path: app/build/outputs/apk/debug/*.apk
