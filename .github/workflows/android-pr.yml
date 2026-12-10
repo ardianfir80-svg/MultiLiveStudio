@@ -8,6 +8,8 @@ on:
   push:
     branches:
       - main
+  schedule:
+    - cron: "23 3 * * 1"
   workflow_dispatch:
 
 permissions:
@@ -39,6 +41,15 @@ jobs:
       - name: Validate Android lint, unit tests, and build variants
         run: |
           gradle lintRelease testDebugUnitTest testReleaseUnitTest assembleDebug assembleRelease bundleRelease -PversionCode=${{ github.run_number }} --stacktrace
+
+      - name: Verify generated APK and AAB checksums
+        run: |
+          set -euo pipefail
+          find app/build/outputs -type f \( -name '*.apk' -o -name '*.aab' \) -print0 | while IFS= read -r -d '' file; do
+            test -s "$file"
+            sha256sum "$file"
+          done
+          test -n "$(find app/build/outputs -type f \( -name '*.apk' -o -name '*.aab' \) -print -quit)"
 
       - name: Upload Android lint reports
         if: always()
