@@ -8,3 +8,9 @@ binding = "DB"
 database_name = "multi-live-studio-db"
 database_id = "f114a611-cbe8-41d5-a0bf-55e3a1ed0cee"
 migrations_dir = "migrations"
+
+[previews]
+
+[[previews.d1_databases]]
+binding = "DB"
+database_id = "f114a611-cbe8-41d5-a0bf-55e3a1ed0cee"
