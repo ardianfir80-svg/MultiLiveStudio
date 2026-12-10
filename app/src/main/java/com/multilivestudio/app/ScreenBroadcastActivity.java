@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Typeface;
 import android.media.projection.MediaProjectionManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -41,7 +42,7 @@ public class ScreenBroadcastActivity extends ComponentActivity {
         root.setBackgroundColor(0xFF050D1D);
         TextView title = new TextView(this);
         title.setText("LIVE GAME & APLIKASI");
-        title.setTextColor(0xFFFFFFFF); title.setTextSize(21); title.setTypeface(null, 1);
+        title.setTextColor(0xFFFFFFFF); title.setTextSize(21); title.setTypeface(null, Typeface.BOLD);
         root.addView(title);
         TextView desc = new TextView(this);
         desc.setText("Pilih mode audio, lalu tekan MULAI. Android akan menampilkan izin berbagi layar. Pada perangkat yang mendukung, Anda dapat memilih seluruh layar atau satu aplikasi.");
