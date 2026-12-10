@@ -47,11 +47,21 @@ jobs:
 
       - name: Build signed release APK and AAB
         if: ${{ steps.signing.outputs.has_signing == 'true' }}
-        run: gradle testReleaseUnitTest assembleRelease bundleRelease -PversionCode=${{ github.run_number }} --stacktrace
+        run: gradle lintRelease testReleaseUnitTest assembleRelease bundleRelease -PversionCode=${{ github.run_number }} --stacktrace
 
       - name: Build debug APK for private testing only
         if: ${{ steps.signing.outputs.has_signing != 'true' }}
         run: gradle testDebugUnitTest assembleDebug -PversionCode=${{ github.run_number }} --stacktrace
+
+      - name: Upload Android release lint report
+        if: always() && steps.signing.outputs.has_signing == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: MultiLiveStudio-ANDROID-LINT-v${{ github.run_number }}
+          path: |
+            app/build/reports/lint-results-release.html
+            app/build/reports/lint-results-release.xml
+          if-no-files-found: warn
 
       - name: Generate and verify APK/AAB MD5 and SHA-256 checksums
         shell: bash
