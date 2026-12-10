@@ -69,7 +69,6 @@ jobs:
             base="$(basename "$package")"
             md5sum "$package" > "checksums/$base.md5"
             sha256sum "$package" > "checksums/$base.sha256"
-            cp "checksums/$base.md5" checksums/MD5SUMS.tmp
             cat "checksums/$base.md5" >> checksums/MD5SUMS
             cat "checksums/$base.sha256" >> checksums/SHA256SUMS
             md5sum --check "checksums/$base.md5"
