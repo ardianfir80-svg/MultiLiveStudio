@@ -134,7 +134,7 @@ jobs:
 
       - name: Publish signed APK download
         if: ${{ steps.signing.outputs.has_signing == 'true' }}
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: studio-v${{ github.run_number }}
           name: Multi Live Studio v${{ github.run_number }}
