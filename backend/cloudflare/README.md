@@ -12,16 +12,25 @@ Cloudflare provides a `workers.dev` hostname, so a custom domain is not required
 
 No tokens are accepted or stored by this scaffold. It does not create YouTube broadcasts and must not be connected to the production app as if OAuth were ready.
 
+## D1 database
+
+The Wrangler configuration is set to the existing D1 database:
+
+- Database name: `multi-live-studio-db`
+- Binding: `DB`
+- Database ID: configured in `wrangler.toml`
+- Migration: `migrations/0001_initial.sql`
+
+The initial migration creates `oauth_states` and `connected_accounts`. It has been applied manually in the Cloudflare D1 Console; verify the tables before deploying.
+
 ## Deploy without buying a domain
 
-1. Create a free Cloudflare account and open **Workers & Pages**.
+1. Open **Workers & Pages** in the Cloudflare dashboard.
 2. Create a Worker named `multi-live-studio-api`; keep its `workers.dev` subdomain enabled.
-3. Create a D1 database named `multi-live-studio`.
-4. Copy the real D1 database ID into `wrangler.toml` (replace the placeholder).
-5. Apply `migrations/0001_initial.sql` to that D1 database.
-6. Deploy the Worker from the Cloudflare dashboard editor or using Wrangler from a supported Node.js environment.
-7. Open `https://<your-worker>.<your-subdomain>.workers.dev/health` and confirm `ok: true`.
-8. Open `/api/v1/readiness`. It should report missing secrets until they are configured.
+3. Ensure the Worker has a D1 binding named `DB` pointing to `multi-live-studio-db`.
+4. Deploy the Worker from the Cloudflare dashboard editor or using Wrangler from a supported Node.js environment.
+5. Open `https://<your-worker>.<your-subdomain>.workers.dev/health` and confirm `ok: true`.
+6. Open `/api/v1/readiness`. It should report missing secrets until they are configured.
 
 ## Secrets — do not commit them
 
