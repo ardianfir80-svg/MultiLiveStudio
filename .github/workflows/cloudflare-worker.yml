@@ -11,6 +11,9 @@ on:
     paths:
       - "backend/cloudflare/**"
       - ".github/workflows/cloudflare-worker.yml"
+  schedule:
+    - cron: "37 3 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -32,5 +35,11 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22"
+      - name: Install Worker dependencies
+        run: npm install --ignore-scripts
+      - name: Check Worker JavaScript syntax
+        run: node --check src/index.js
       - name: Run Worker unit tests
         run: npm test
+      - name: Type-check Worker
+        run: npm run typecheck
