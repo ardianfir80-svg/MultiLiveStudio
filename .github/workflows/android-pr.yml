@@ -5,18 +5,22 @@ on:
     branches:
       - main
     types: [opened, synchronize, reopened, ready_for_review]
+  push:
+    branches:
+      - main
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: android-pr-${{ github.event.pull_request.number }}
+  group: android-validation-${{ github.ref }}-${{ github.event.pull_request.number || 'main' }}
   cancel-in-progress: true
 
 jobs:
-  test-and-build-debug:
+  test-and-build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -32,23 +36,35 @@ jobs:
         with:
           gradle-version: '8.11.1'
 
-      - name: Run unit tests and build debug APK
-        run: gradle lintRelease testDebugUnitTest assembleDebug -PversionCode=${{ github.run_number }} --stacktrace
+      - name: Validate Android lint, unit tests, and build variants
+        run: |
+          gradle lintRelease testDebugUnitTest testReleaseUnitTest assembleDebug assembleRelease bundleRelease -PversionCode=${{ github.run_number }} --stacktrace
 
-      - name: Upload Android release lint report
+      - name: Upload Android lint reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: MultiLiveStudio-PR-${{ github.event.pull_request.number }}-LINT
+          name: MultiLiveStudio-ANDROID-LINT-${{ github.run_number }}
           path: |
             app/build/reports/lint-results-release.html
             app/build/reports/lint-results-release.xml
           if-no-files-found: warn
+          retention-days: 7
 
-      - name: Upload debug APK for review only
+      - name: Upload debug APK for device testing
         uses: actions/upload-artifact@v4
         with:
-          name: MultiLiveStudio-PR-${{ github.event.pull_request.number }}-DEBUG
+          name: MultiLiveStudio-DEBUG-${{ github.run_number }}
           path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload unsigned release APK and AAB for build verification
+        uses: actions/upload-artifact@v4
+        with:
+          name: MultiLiveStudio-RELEASE-UNSIGNED-${{ github.run_number }}
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
           retention-days: 7
