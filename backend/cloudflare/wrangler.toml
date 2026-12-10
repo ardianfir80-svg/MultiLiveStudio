@@ -1,0 +1,12 @@
+name = "multi-live-studio-api"
+main = "src/index.js"
+compatibility_date = "2026-12-09"
+workers_dev = true
+
+# Create the D1 database from the Cloudflare dashboard or Wrangler, then
+# replace the database_id below with the real ID. Never invent this value.
+[[d1_databases]]
+binding = "DB"
+database_name = "multi-live-studio"
+database_id = "REPLACE_WITH_REAL_D1_DATABASE_ID"
+migrations_dir = "migrations"
