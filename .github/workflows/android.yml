@@ -53,6 +53,37 @@ jobs:
         if: ${{ steps.signing.outputs.has_signing != 'true' }}
         run: gradle testDebugUnitTest assembleDebug -PversionCode=${{ github.run_number }} --stacktrace
 
+      - name: Generate and verify APK/AAB MD5 and SHA-256 checksums
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -d '' packages < <(find app/build/outputs -type f \\( -name '*.apk' -o -name '*.aab' \\) -print0)
+          if [ "${#packages[@]}" -eq 0 ]; then
+            echo "No APK or AAB package found" >&2
+            exit 1
+          fi
+          mkdir -p checksums
+          : > checksums/SHA256SUMS
+          : > checksums/MD5SUMS
+          for package in "${packages[@]}"; do
+            base="$(basename "$package")"
+            md5sum "$package" > "checksums/$base.md5"
+            sha256sum "$package" > "checksums/$base.sha256"
+            cp "checksums/$base.md5" checksums/MD5SUMS.tmp
+            cat "checksums/$base.md5" >> checksums/MD5SUMS
+            cat "checksums/$base.sha256" >> checksums/SHA256SUMS
+            md5sum --check "checksums/$base.md5"
+            sha256sum --check "checksums/$base.sha256"
+          done
+          echo "All generated package checksums verified successfully."
+
+      - name: Upload checksum reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: MultiLiveStudio-CHECKSUMS-v${{ github.run_number }}
+          path: checksums/*
+          if-no-files-found: error
+
       - name: Render Play Store artwork
         run: |
           sudo apt-get update
@@ -99,4 +130,4 @@ jobs:
           tag_name: studio-v${{ github.run_number }}
           name: Multi Live Studio v${{ github.run_number }}
           make_latest: true
-          files: app/build/outputs/apk/release/*.apk
+          files: |\n            app/build/outputs/apk/release/*.apk\n            checksums/*
