@@ -60,6 +60,7 @@ Move MULTI LIVE STUDIO from manually entered RTMP destinations toward official, 
 
 - [x] Document current manual RTMP limitation and existing reconnect behavior.
 - [x] Record official API capabilities and approval boundaries.
+- [x] Add a YouTube-first OAuth setup checklist covering required owner configuration, secure callback handling, and acceptance tests (`docs/YOUTUBE_OAUTH_SETUP_CHECKLIST.md`).
 - [ ] Add backend deployment and secret-management configuration (requires owner-controlled hosting and domain).
 - [ ] Register Google, TikTok, and Meta developer apps; configure package/signing fingerprints and HTTPS callback URLs.
 - [ ] Implement and test YouTube OAuth + Live Streaming API first.
@@ -71,4 +72,4 @@ Move MULTI LIVE STUDIO from manually entered RTMP destinations toward official, 
 
 ## Current state
 
-This commit adds an implementation plan only. It does not claim that OAuth, automatic stream-key retrieval, or platform live creation is implemented. No credentials, developer app IDs, callback domain, or backend host were provided, so those values are intentionally not fabricated.
+The current PR adds planning and owner-setup documentation only. It does not claim that OAuth, automatic stream-key retrieval, or platform live creation is implemented. The next coding step is blocked until an owner-controlled HTTPS backend, Google Cloud project/OAuth client, and exact callback URL are configured. No credentials, developer app IDs, callback domain, or backend host are fabricated.
