@@ -10,6 +10,8 @@ import android.content.pm.ServiceInfo;
 import android.os.Binder;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.Handler;
+import android.os.Looper;
 import com.pedro.common.ConnectChecker;
 import com.pedro.encoder.input.video.CameraHelper;
 import com.pedro.library.multiple.MultiCamera2;
@@ -41,6 +43,47 @@ public class RtmpBroadcastService extends Service {
     private StatusListener listener;
     private String lastStatus = "Siaran belum dimulai";
     private boolean lastStatusGood = false;
+    private final Handler reconnectHandler = new Handler(Looper.getMainLooper());
+    private int[] reconnectAttempts = new int[0];
+    private Runnable[] reconnectTasks = new Runnable[0];
+    private int streamGeneration = 0;
+    private static final int MAX_RECONNECT_ATTEMPTS = 6;
+
+    private void cancelReconnects() {
+        for (Runnable task : reconnectTasks) {
+            if (task != null) reconnectHandler.removeCallbacks(task);
+        }
+        reconnectTasks = new Runnable[0];
+        reconnectAttempts = new int[0];
+    }
+
+    private void scheduleReconnect(int index, int generation) {
+        if (generation != streamGeneration || streamer == null || index < 0 || index >= urls.size()) return;
+        if (reconnectTasks.length != urls.size()) {
+            reconnectTasks = new Runnable[urls.size()];
+            reconnectAttempts = new int[urls.size()];
+        }
+        if (reconnectTasks[index] != null) reconnectHandler.removeCallbacks(reconnectTasks[index]);
+        int attempt = reconnectAttempts[index];
+        if (attempt >= MAX_RECONNECT_ATTEMPTS) {
+            publishStatus(label(index) + ": gagal tersambung setelah beberapa percobaan. Periksa jaringan atau Stream Key.", false);
+            return;
+        }
+        long delaySeconds = Math.min(60L, 2L << attempt);
+        reconnectAttempts[index] = attempt + 1;
+        publishStatus(label(index) + ": koneksi terputus; mencoba ulang dalam " + delaySeconds + " detik (" + (attempt + 1) + "/" + MAX_RECONNECT_ATTEMPTS + ").", false);
+        Runnable task = () -> {
+            if (generation != streamGeneration || streamer == null || index >= urls.size()) return;
+            try {
+                streamer.startStream(MultiType.RTMP, index, urls.get(index));
+            } catch (Exception e) {
+                publishStatus(label(index) + ": percobaan sambung ulang gagal (" + safeMessage(e) + ").", false);
+                scheduleReconnect(index, generation);
+            }
+        };
+        reconnectTasks[index] = task;
+        reconnectHandler.postDelayed(task, delaySeconds * 1000L);
+    }
 
     @Override public void onCreate() {
         super.onCreate();
@@ -74,13 +117,18 @@ public class RtmpBroadcastService extends Service {
                 return;
             }
         }
+        streamGeneration++;
+        cancelReconnects();
         stopEncoderOnly();
         urls = new ArrayList<>(newUrls);
         labels = new ArrayList<>(newLabels);
         startForegroundNotification();
         try {
+            reconnectAttempts = new int[urls.size()];
+            reconnectTasks = new Runnable[urls.size()];
+            final int generation = streamGeneration;
             ConnectChecker[] checkers = new ConnectChecker[urls.size()];
-            for (int i = 0; i < checkers.length; i++) checkers[i] = createChecker(i);
+            for (int i = 0; i < checkers.length; i++) checkers[i] = createChecker(i, generation);
             streamer = new MultiCamera2(this, checkers, null, null, null);
             int rotation = CameraHelper.getCameraOrientation(this);
             boolean videoOk = streamer.prepareVideo(1280, 720, 30, 1800 * 1024, 2, rotation);
@@ -104,12 +152,26 @@ public class RtmpBroadcastService extends Service {
         }
     }
 
-    private ConnectChecker createChecker(int index) {
+    private ConnectChecker createChecker(int index, int generation) {
         return new ConnectChecker() {
             @Override public void onConnectionStarted(String url) { publishStatus(label(index) + ": menghubungkan...", false); }
-            @Override public void onConnectionSuccess() { publishStatus(label(index) + ": TERHUBUNG", true); }
-            @Override public void onConnectionFailed(String reason) { publishStatus(label(index) + ": gagal terhubung. Periksa jaringan dan pengaturan server.", false); }
-            @Override public void onDisconnect() { publishStatus(label(index) + ": koneksi terputus.", false); }
+            @Override public void onConnectionSuccess() {
+                if (generation != streamGeneration) return;
+                if (index < reconnectAttempts.length) reconnectAttempts[index] = 0;
+                if (index < reconnectTasks.length && reconnectTasks[index] != null) {
+                    reconnectHandler.removeCallbacks(reconnectTasks[index]);
+                    reconnectTasks[index] = null;
+                }
+                publishStatus(label(index) + ": TERHUBUNG", true);
+            }
+            @Override public void onConnectionFailed(String reason) {
+                if (generation != streamGeneration) return;
+                scheduleReconnect(index, generation);
+            }
+            @Override public void onDisconnect() {
+                if (generation != streamGeneration) return;
+                scheduleReconnect(index, generation);
+            }
             @Override public void onAuthError() { publishStatus(label(index) + ": Stream Key ditolak", false); }
             @Override public void onAuthSuccess() { publishStatus(label(index) + ": autentikasi berhasil", true); }
         };
@@ -151,6 +213,8 @@ public class RtmpBroadcastService extends Service {
     }
 
     public void stopStreaming() {
+        streamGeneration++;
+        cancelReconnects();
         stopEncoderOnly();
         publishStatus("Semua siaran dihentikan.", true);
         if (Build.VERSION.SDK_INT >= 24) stopForeground(STOP_FOREGROUND_REMOVE);
