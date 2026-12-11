@@ -116,7 +116,7 @@ test("TikTok exchange accepts the Android OpenSDK PKCE verifier and stores encry
     const response = await worker.fetch(new Request(
       "https://example.test/api/v1/oauth/tiktok/exchange",
       { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ code: "one-time-code", code_verifier: "a".repeat(32),
+        body: JSON.stringify({ code: "one-time-code", code_verifier: "a".repeat(43),
           redirect_uri: "https://example.test/oauth/tiktok/callback" }) },
     ), env);
     const body = await response.json();
