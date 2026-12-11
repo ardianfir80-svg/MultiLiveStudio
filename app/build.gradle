@@ -6,6 +6,7 @@ def appVersionCode = (project.findProperty("versionCode") ?: "1").toInteger()
 def appVersionName = "1.0." + appVersionCode
 def tiktokClientKey = System.getenv("TIKTOK_CLIENT_KEY") ?: (project.findProperty("tiktokClientKey") ?: "")
 def tiktokRedirectUri = System.getenv("TIKTOK_REDIRECT_URI") ?: (project.findProperty("tiktokRedirectUri") ?: "")
+def tiktokBackendUrl = System.getenv("TIKTOK_BACKEND_URL") ?: (project.findProperty("tiktokBackendUrl") ?: "")
 def escapeBuildConfig = { value -> value.replace("\\", "\\\\").replace('"', '\\"') }
 
 if (!tiktokRedirectUri.isEmpty()) {
@@ -31,7 +32,56 @@ android {
         versionName appVersionName
         buildConfigField "String", "TIKTOK_CLIENT_KEY", '"' + escapeBuildConfig(tiktokClientKey) + '"'
         buildConfigField "String", "TIKTOK_REDIRECT_URI", '"' + escapeBuildConfig(tiktokRedirectUri) + '"'
-        buildConfigField "boolean", "TIKTOK_LOGIN_CONFIGURED", String.valueOf(!tiktokClientKey.isEmpty() && !tiktokRedirectUri.isEmpty())
+        buildConfigField "String", "TIKTOK_BACKEND_URL", '"' + escapeBuildConfig(tiktokBackendUrl.replaceAll('/+
+    }
+
+    signingConfigs {
+        release {
+            def storeFilePath = System.getenv("ANDROID_KEYSTORE_FILE")
+            if (storeFilePath) {
+                storeFile file(storeFilePath)
+                storePassword System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (System.getenv("ANDROID_KEYSTORE_FILE")) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+}
+
+dependencies {
+    def camera_version = "1.4.2"
+    implementation "androidx.camera:camera-core:$camera_version"
+    implementation "androidx.camera:camera-camera2:$camera_version"
+    implementation "androidx.camera:camera-lifecycle:$camera_version"
+    implementation "androidx.camera:camera-view:$camera_version"
+    implementation "androidx.core:core:1.15.0"
+    implementation "androidx.activity:activity:1.9.3"
+    implementation "com.google.guava:guava:33.3.1-android"
+    implementation "com.github.pedroSG94.RootEncoder:library:2.8.2"
+
+    implementation "com.tiktok.open.sdk:tiktok-open-sdk-core:2.4.0"
+    implementation "com.tiktok.open.sdk:tiktok-open-sdk-auth:2.4.0"
+    testImplementation "junit:junit:4.13.2"
+}
+, '')) + '"'
+        buildConfigField "boolean", "TIKTOK_LOGIN_CONFIGURED", String.valueOf(!tiktokClientKey.isEmpty() && !tiktokRedirectUri.isEmpty() && !tiktokBackendUrl.isEmpty())
+        def parsedRedirectForManifest = tiktokRedirectUri.isEmpty() ? null : new URI(tiktokRedirectUri)
+        manifestPlaceholders = [
+            tiktokRedirectScheme: parsedRedirectForManifest?.scheme ?: "https",
+            tiktokRedirectHost: parsedRedirectForManifest?.host ?: "invalid.local",
+            tiktokRedirectPath: parsedRedirectForManifest?.path ?: "/oauth/tiktok/callback"
+        ]
     }
 
     signingConfigs {
