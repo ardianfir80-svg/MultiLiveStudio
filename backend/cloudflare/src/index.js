@@ -45,7 +45,7 @@ async function exchangeTikTokCode(request, env) {
   const code = typeof input.code === "string" ? input.code.trim() : "";
   const verifier = typeof input.code_verifier === "string" ? input.code_verifier.trim() : "";
   const redirectUri = typeof input.redirect_uri === "string" ? input.redirect_uri.trim() : "";
-  if (!code || code.length > 4096 || !verifier || verifier.length < 43 ||
+  if (!code || code.length > 4096 || !verifier || verifier.length < 32 ||
       verifier.length > 128 || redirectUri !== env.TIKTOK_REDIRECT_URI) {
     return json({ error: "invalid_oauth_payload" }, 400);
   }
