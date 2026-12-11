@@ -23,13 +23,14 @@ Aplikasi Android untuk menyiapkan media lokal dan mengelola persiapan workflow l
 - Sambung ulang RTMP otomatis per tujuan saat koneksi gagal/terputus, dengan jeda bertahap dan batas percobaan agar tidak membuat loop tanpa henti.
 - Foreground service untuk mempertahankan siaran ketika aplikasi diminimalkan, dengan kontrol berhenti dari notifikasi.
 - Pengaturan pilihan platform YouTube, TikTok, Facebook, dan Instagram.
+- TikTok Login Kit 2.4.0 dengan callback PKCE dan pertukaran token melalui backend Cloudflare (memerlukan konfigurasi developer dan secrets).
 - Form penyimpanan URL RTMP dan Stream Key secara terenkripsi menggunakan AES-GCM dan Android Keystore.
 - Opsi kunci aplikasi memakai kredensial layar perangkat.
 - Pengaturan privasi perangkat dan penghapusan kredensial RTMP.
 
 ## Batasan penting
 
-Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dipilih pengguna, menggunakan encoder bersama. Pengguna bertanggung jawab memasukkan server dan Stream Key yang benar. Siaran manual menggunakan foreground service agar tetap berjalan ketika aplikasi diminimalkan. Integrasi API resmi dan koneksi akun belum diaktifkan. Tombol platform hanya membuka halaman resmi di browser dan bukan proses OAuth atau koneksi akun. Instagram dapat digunakan melalui RTMP manual jika akun memiliki akses Live Producer/streaming key yang disediakan Instagram; ketersediaan fitur bergantung pada kelayakan akun dan kebijakan Instagram.
+Build saat ini mendukung siaran RTMP/RTMPS manual ke beberapa tujuan yang dipilih pengguna, menggunakan encoder bersama. Pengguna bertanggung jawab memasukkan server dan Stream Key yang benar. Siaran manual menggunakan foreground service agar tetap berjalan ketika aplikasi diminimalkan. Integrasi OAuth TikTok disiapkan pada branch `feature/tiktok-login-kit-mainline`; build `main` belum menggunakan perubahan ini sampai PR ditinjau dan digabung. Login Kit memerlukan konfigurasi TikTok Developer Portal, redirect HTTPS, Cloudflare Worker, D1 dan secrets. Koneksi akun hanya dinyatakan berhasil setelah backend mengonfirmasi penyimpanan token terenkripsi. Login TikTok tidak otomatis memberi izin membuat siaran LIVE. Instagram dapat digunakan melalui RTMP manual jika akun memiliki akses Live Producer/streaming key yang disediakan Instagram; ketersediaan fitur bergantung pada kelayakan akun dan kebijakan Instagram.
 
 Sambung ulang otomatis hanya berlaku untuk tujuan RTMP/RTMPS yang sudah dikonfigurasi; fitur ini tidak membuat login akun platform atau mengambil Stream Key secara otomatis. Integrasi OAuth resmi tetap memerlukan persetujuan Developer Portal, callback terdaftar, dan backend tepercaya. Mesin siaran RTMP manual sudah ada, tetapi belum boleh dianggap teruji untuk siaran komersial sebelum pengujian perangkat nyata, kestabilan jaringan, pengujian beban, dan pemeriksaan kebijakan platform selesai. Kontrol volume video dan musik saat ini hanya memengaruhi pemutaran lokal; keduanya belum dicampur ke audio encoder RTMP.
 

@@ -48,7 +48,8 @@ jobs:
 
   dependency-review:
     name: Block vulnerable dependency changes
-    if: github.event_name == 'pull_request' && github.event.repository.visibility == 'public'
+    # Enable this job after Dependency graph is enabled in repository settings.
+    if: github.event_name == 'pull_request' && github.event.repository.visibility == 'public' && vars.DEPENDENCY_REVIEW_ENABLED == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

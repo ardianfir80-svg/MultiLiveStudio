@@ -25,6 +25,17 @@ import androidx.camera.lifecycle.ProcessCameraProvider;
 import androidx.camera.view.PreviewView;
 import androidx.core.content.ContextCompat;
 import com.google.common.util.concurrent.ListenableFuture;
+import com.tiktok.open.sdk.auth.AuthApi;
+import com.tiktok.open.sdk.auth.AuthRequest;
+import com.tiktok.open.sdk.auth.AuthResponse;
+import com.tiktok.open.sdk.auth.utils.PKCEUtils;
+import org.json.JSONObject;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.io.OutputStream;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.security.SecureRandom;
 import java.util.ArrayList;
 import android.view.*;
 import android.widget.*;
@@ -70,6 +81,10 @@ public class MainActivity extends ComponentActivity {
     private boolean pendingMusicStart = false;
     private CheckBox youtube, tiktok, facebook;
     private boolean youtubeSelected, tiktokSelected, facebookSelected, instagramSelected;
+    private final ExecutorService oauthExecutor = Executors.newSingleThreadExecutor();
+    private AuthApi tiktokAuthApi;
+    private static final String TIKTOK_VERIFIER_KEY = "tiktok_pkce_verifier";
+    private static final String TIKTOK_STATE_KEY = "tiktok_oauth_state";
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
@@ -84,7 +99,10 @@ public class MainActivity extends ComponentActivity {
         tiktokSelected = prefs.getBoolean("tiktok_selected", false);
         facebookSelected = prefs.getBoolean("facebook_selected", false);
         instagramSelected = prefs.getBoolean("instagram_selected", false);
-        if (!requestDeviceUnlockIfEnabled()) buildScreen();
+        if (!requestDeviceUnlockIfEnabled()) {
+            buildScreen();
+            handleTikTokCallback(getIntent());
+        }
     }
 
     private void buildScreen() {
@@ -139,7 +157,7 @@ public class MainActivity extends ComponentActivity {
         statusLp.topMargin = dp(15);
         root.addView(statusPanel, statusLp);
 
-        TextView liveNotice = text("MODE SIARAN MANUAL RTMP/RTMPS  •  API PLATFORM BELUM DIAKTIFKAN", 11, 0xFFFFC477, true);
+        TextView liveNotice = text("SIARAN RTMP/RTMPS MANUAL  •  LOGIN TIKTOK RESMI  •  LIVE API BELUM AKTIF", 11, 0xFFFFC477, true);
         LinearLayout.LayoutParams liveNoticeLp = matchWrap();
         liveNoticeLp.topMargin = dp(7);
         root.addView(liveNotice, liveNoticeLp);
@@ -542,6 +560,8 @@ public class MainActivity extends ComponentActivity {
                 authenticatedThisForeground = true;
                 if (status == null) buildScreen();
             } else finish();
+        } else if (data != null) {
+            handleTikTokCallback(data);
         }
     }
 
@@ -565,7 +585,7 @@ public class MainActivity extends ComponentActivity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(8), dp(4), dp(8), dp(4));
 
-        TextView intro = text("Pilih tujuan siaran manual. Tombol dashboard hanya membuka situs resmi di browser; login akun dan API platform belum dihubungkan ke aplikasi.", 12, 0xFFB8CBE0, false);
+        TextView intro = text("Pilih tujuan siaran. TikTok dapat dihubungkan melalui Login Kit resmi jika konfigurasi aplikasi dan backend sudah lengkap. YouTube, Facebook, dan Instagram masih menggunakan dashboard serta RTMP manual.", 12, 0xFFB8CBE0, false);
         content.addView(intro, matchWrap());
 
         CheckBox yt = platformCheck("▶", "YouTube", "Pilih tujuan siaran");
@@ -620,6 +640,7 @@ public class MainActivity extends ComponentActivity {
         });
 
         addPlatformLoginButton(content, "▶", "BUKA YOUTUBE STUDIO", "https://studio.youtube.com/");
+        addTikTokConnectButton(content);
         addPlatformLoginButton(content, "♪", "BUKA TIKTOK LIVE CENTER", "https://www.tiktok.com/live/creator-center");
         addPlatformLoginButton(content, "f", "BUKA FACEBOOK LIVE PRODUCER", "https://www.facebook.com/live/producer/");
         addPlatformLoginButton(content, "◎", "BUKA INSTAGRAM LIVE PRODUCER", "https://www.instagram.com/");
@@ -628,7 +649,7 @@ public class MainActivity extends ComponentActivity {
         LinearLayout.LayoutParams dividerLp = matchWrap();
         dividerLp.topMargin = dp(14);
         content.addView(divider, dividerLp);
-        TextView guide = text("Kembali ke Multi Live Studio, lalu atur alamat RTMP dan Stream Key dari dashboard platform jika ingin memakai siaran RTMP. Login di browser belum otomatis menghubungkan akun ke aplikasi.", 11, 0xFFFFC477, false);
+        TextView guide = text("Untuk TikTok, gunakan tombol HUBUNGKAN TIKTOK agar login resmi diproses oleh aplikasi. Login dashboard YouTube/Facebook/Instagram di browser tidak otomatis menghubungkan akun. Siaran RTMP manual tetap memerlukan Server URL dan Stream Key dari platform.", 11, 0xFFFFC477, false);
         LinearLayout.LayoutParams guideLp = matchWrap();
         guideLp.topMargin = dp(6);
         content.addView(guide, guideLp);
@@ -643,6 +664,168 @@ public class MainActivity extends ComponentActivity {
             .setView(content)
             .setNegativeButton("TUTUP", (d, w) -> d.dismiss())
             .show();
+    }
+
+    private void addTikTokConnectButton(LinearLayout parent) {
+        boolean connected = getSharedPreferences("studio_settings", MODE_PRIVATE)
+            .getBoolean("tiktok_connected", false);
+        Button button = actionButton(connected ? "✓   AKUN TIKTOK TERHUBUNG — HUBUNGKAN ULANG" : "♪   HUBUNGKAN TIKTOK (LOGIN RESMI)", true);
+        button.setOnClickListener(v -> startTikTokLogin());
+        LinearLayout.LayoutParams lp = matchWrap();
+        lp.topMargin = dp(9);
+        parent.addView(button, lp);
+        TextView statusText = text(connected ? "Status akun: terhubung melalui TikTok Login Kit" :
+            "Status akun: belum terhubung. Login browser biasa tidak dihitung sebagai koneksi.",
+            10, connected ? 0xFF65E6B2 : 0xFFFFC477, false);
+        LinearLayout.LayoutParams statusLp = matchWrap();
+        statusLp.topMargin = dp(4);
+        parent.addView(statusText, statusLp);
+    }
+
+    private void startTikTokLogin() {
+        if (!BuildConfig.TIKTOK_LOGIN_CONFIGURED) {
+            new AlertDialog.Builder(this)
+                .setTitle("INTEGRASI TIKTOK BELUM DIKONFIGURASI")
+                .setMessage("Build ini memerlukan TIKTOK_CLIENT_KEY, TIKTOK_REDIRECT_URI, dan TIKTOK_BACKEND_URL. Redirect URI harus sama persis dengan yang terdaftar pada TikTok Developer Portal. Client Secret hanya boleh disimpan sebagai secret di backend.")
+                .setPositiveButton("MENGERTI", null).show();
+            return;
+        }
+        try {
+            String verifier = PKCEUtils.INSTANCE.generateCodeVerifier();
+            byte[] stateBytes = new byte[32];
+            new SecureRandom().nextBytes(stateBytes);
+            String stateValue = Base64.encodeToString(stateBytes,
+                Base64.URL_SAFE | Base64.NO_WRAP | Base64.NO_PADDING);
+            if (!writeSecure(TIKTOK_VERIFIER_KEY, verifier) ||
+                    !writeSecure(TIKTOK_STATE_KEY, stateValue)) {
+                setStatus("Tidak dapat menyiapkan keamanan login TikTok", false);
+                return;
+            }
+            tiktokAuthApi = new AuthApi(this);
+            AuthRequest request = new AuthRequest(
+                BuildConfig.TIKTOK_CLIENT_KEY,
+                "user.info.basic",
+                BuildConfig.TIKTOK_REDIRECT_URI,
+                verifier,
+                false,
+                stateValue,
+                null
+            );
+            boolean launched = tiktokAuthApi.authorize(request, AuthApi.AuthMethod.TikTokApp);
+            if (!launched) {
+                setStatus("TikTok tidak dapat membuka proses login. Coba lagi.", false);
+            } else {
+                setStatus("Menunggu persetujuan login dari TikTok…", true);
+            }
+        } catch (Exception e) {
+            setStatus("Gagal memulai login TikTok. Periksa konfigurasi aplikasi.", false);
+        }
+    }
+
+    private void handleTikTokCallback(Intent intent) {
+        if (intent == null || !BuildConfig.TIKTOK_LOGIN_CONFIGURED) return;
+        try {
+            if (tiktokAuthApi == null) tiktokAuthApi = new AuthApi(this);
+            AuthResponse response = tiktokAuthApi.getAuthResponseFromIntent(
+                intent, BuildConfig.TIKTOK_REDIRECT_URI);
+            if (response == null) return;
+
+            String expectedState = readSecure(TIKTOK_STATE_KEY);
+            String verifier = readSecure(TIKTOK_VERIFIER_KEY);
+            String returnedState = response.getState();
+            if (expectedState.isEmpty() || returnedState == null ||
+                    !expectedState.equals(returnedState) || verifier.isEmpty()) {
+                setStatus("Callback TikTok ditolak: pemeriksaan keamanan tidak cocok", false);
+                return;
+            }
+            getSharedPreferences("studio_rtmp_secure", MODE_PRIVATE).edit()
+                .remove(TIKTOK_STATE_KEY).apply();
+
+            String code = response.getAuthCode();
+            if (code == null || code.isEmpty()) {
+                String error = response.getAuthErrorDescription();
+                setStatus(error == null || error.isEmpty()
+                    ? "Login TikTok dibatalkan atau gagal" : "Login TikTok gagal: " + error, false);
+                getSharedPreferences("studio_rtmp_secure", MODE_PRIVATE).edit()
+                    .remove(TIKTOK_VERIFIER_KEY).apply();
+                return;
+            }
+            setStatus("Login TikTok disetujui. Mengamankan koneksi akun…", true);
+            exchangeTikTokCode(code, verifier);
+            getSharedPreferences("studio_rtmp_secure", MODE_PRIVATE).edit()
+                .remove(TIKTOK_VERIFIER_KEY).apply();
+            intent.setData(null);
+        } catch (Exception e) {
+            setStatus("Tidak dapat membaca respons login TikTok", false);
+        }
+    }
+
+    private void exchangeTikTokCode(String code, String verifier) {
+        oauthExecutor.execute(() -> {
+            HttpURLConnection connection = null;
+            try {
+                URL endpoint = new URL(BuildConfig.TIKTOK_BACKEND_URL +
+                    "/api/v1/oauth/tiktok/exchange");
+                connection = (HttpURLConnection) endpoint.openConnection();
+                connection.setRequestMethod("POST");
+                connection.setConnectTimeout(15000);
+                connection.setReadTimeout(20000);
+                connection.setDoOutput(true);
+                connection.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                JSONObject payload = new JSONObject();
+                payload.put("code", code);
+                payload.put("code_verifier", verifier);
+                payload.put("redirect_uri", BuildConfig.TIKTOK_REDIRECT_URI);
+                byte[] body = payload.toString().getBytes("UTF-8");
+                try (OutputStream output = connection.getOutputStream()) {
+                    output.write(body);
+                }
+                int responseCode = connection.getResponseCode();
+                java.io.InputStream stream = responseCode >= 200 && responseCode < 300
+                    ? connection.getInputStream() : connection.getErrorStream();
+                StringBuilder responseBody = new StringBuilder();
+                if (stream != null) {
+                    try (BufferedReader reader = new BufferedReader(new InputStreamReader(stream, "UTF-8"))) {
+                        String line;
+                        while ((line = reader.readLine()) != null) responseBody.append(line);
+                    }
+                }
+                JSONObject result = new JSONObject(responseBody.toString());
+                String openId = result.optString("open_id", "");
+                boolean connected = responseCode >= 200 && responseCode < 300 &&
+                    result.optBoolean("connected", false) && !openId.isEmpty();
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()) return;
+                    if (connected) {
+                        getSharedPreferences("studio_settings", MODE_PRIVATE).edit()
+                            .putBoolean("tiktok_connected", true)
+                            .putString("tiktok_open_id", openId)
+                            .putString("tiktok_scopes", result.optString("scope", ""))
+                            .apply();
+                        setStatus("Akun TikTok berhasil terhubung dan token diamankan di server", true);
+                        new AlertDialog.Builder(this)
+                            .setTitle("TIKTOK TERHUBUNG")
+                            .setMessage("Login resmi berhasil. Token tidak disimpan di perangkat.")
+                            .setPositiveButton("OK", null).show();
+                    } else {
+                        setStatus("Login disetujui, tetapi backend belum mengonfirmasi penyimpanan token", false);
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> {
+                    if (!isFinishing() && !isDestroyed())
+                        setStatus("Login berhasil, tetapi server integrasi belum dapat dihubungi", false);
+                });
+            } finally {
+                if (connection != null) connection.disconnect();
+            }
+        });
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        handleTikTokCallback(intent);
     }
 
     private void addPlatformLoginButton(LinearLayout parent, String symbol, String label, String url) {
@@ -1313,6 +1496,7 @@ public class MainActivity extends ComponentActivity {
     @Override protected void onDestroy() {
         if (cameraProvider != null) cameraProvider.unbindAll();
         thumbnailExecutor.shutdownNow();
+        oauthExecutor.shutdownNow();
         super.onDestroy();
     }
 }
