@@ -560,6 +560,8 @@ public class MainActivity extends ComponentActivity {
                 authenticatedThisForeground = true;
                 if (status == null) buildScreen();
             } else finish();
+        } else if (data != null) {
+            handleTikTokCallback(data);
         }
     }
 
@@ -824,11 +826,6 @@ public class MainActivity extends ComponentActivity {
         super.onNewIntent(intent);
         setIntent(intent);
         handleTikTokCallback(intent);
-    }
-
-    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (data != null) handleTikTokCallback(data);
     }
 
     private void addPlatformLoginButton(LinearLayout parent, String symbol, String label, String url) {
