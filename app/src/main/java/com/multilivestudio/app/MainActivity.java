@@ -157,7 +157,7 @@ public class MainActivity extends ComponentActivity {
         statusLp.topMargin = dp(15);
         root.addView(statusPanel, statusLp);
 
-        TextView liveNotice = text("MODE SIARAN MANUAL RTMP/RTMPS  •  API PLATFORM BELUM DIAKTIFKAN", 11, 0xFFFFC477, true);
+        TextView liveNotice = text("SIARAN RTMP/RTMPS MANUAL  •  LOGIN TIKTOK RESMI  •  LIVE API BELUM AKTIF", 11, 0xFFFFC477, true);
         LinearLayout.LayoutParams liveNoticeLp = matchWrap();
         liveNoticeLp.topMargin = dp(7);
         root.addView(liveNotice, liveNoticeLp);
@@ -583,7 +583,7 @@ public class MainActivity extends ComponentActivity {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(8), dp(4), dp(8), dp(4));
 
-        TextView intro = text("Pilih tujuan siaran manual. Tombol dashboard hanya membuka situs resmi di browser; login akun dan API platform belum dihubungkan ke aplikasi.", 12, 0xFFB8CBE0, false);
+        TextView intro = text("Pilih tujuan siaran. TikTok dapat dihubungkan melalui Login Kit resmi jika konfigurasi aplikasi dan backend sudah lengkap. YouTube, Facebook, dan Instagram masih menggunakan dashboard serta RTMP manual.", 12, 0xFFB8CBE0, false);
         content.addView(intro, matchWrap());
 
         CheckBox yt = platformCheck("▶", "YouTube", "Pilih tujuan siaran");
@@ -647,7 +647,7 @@ public class MainActivity extends ComponentActivity {
         LinearLayout.LayoutParams dividerLp = matchWrap();
         dividerLp.topMargin = dp(14);
         content.addView(divider, dividerLp);
-        TextView guide = text("Kembali ke Multi Live Studio, lalu atur alamat RTMP dan Stream Key dari dashboard platform jika ingin memakai siaran RTMP. Login di browser belum otomatis menghubungkan akun ke aplikasi.", 11, 0xFFFFC477, false);
+        TextView guide = text("Untuk TikTok, gunakan tombol HUBUNGKAN TIKTOK agar login resmi diproses oleh aplikasi. Login dashboard YouTube/Facebook/Instagram di browser tidak otomatis menghubungkan akun. Siaran RTMP manual tetap memerlukan Server URL dan Stream Key dari platform.", 11, 0xFFFFC477, false);
         LinearLayout.LayoutParams guideLp = matchWrap();
         guideLp.topMargin = dp(6);
         content.addView(guide, guideLp);
