@@ -1,52 +1,76 @@
-# TikTok Login Kit integration
+# TikTok Login Kit — implementation and owner setup
 
-## Verified Android SDK setup
+## What is implemented in this branch
 
-The app uses the official TikTok OpenSDK Android Login Kit artifacts at version 2.4.0 and the official AwemeOpenSDK Maven repository. Application ID: `com.multilivestudio.app`.
+- Official TikTok OpenSDK Android Login Kit dependencies are pinned to 2.4.0.
+- Android creates a fresh PKCE verifier and unpredictable OAuth state for each login attempt.
+- The app launches the TikTok authorization flow using the official SDK.
+- The callback is matched against the configured HTTPS redirect URI and returned state.
+- The authorization code and PKCE verifier are sent over HTTPS to the Cloudflare Worker.
+- The Worker exchanges the code with TikTok and stores access/refresh tokens encrypted with AES-GCM in D1.
+- The Android app stores only the connected flag, TikTok open_id and granted scopes; it does not store OAuth tokens.
+- Login Kit is identity authorization only. TikTok has not granted this app a general LIVE creation/RTMP-key API by virtue of login.
 
-The successful CI build confirms dependency resolution and packaging only. Interactive TikTok login is not active yet.
+## GitHub Actions configuration
 
-## Build-time configuration added
+Set these repository settings before building a test APK:
 
-Generated `BuildConfig` fields are now available:
+**Actions secret**
+- `TIKTOK_CLIENT_KEY`: TikTok app Client Key. This is an app identifier; do not put the Client Secret in the Android build.
 
-- `TIKTOK_CLIENT_KEY`
-- `TIKTOK_REDIRECT_URI`
-- `TIKTOK_LOGIN_CONFIGURED`
+**Actions variables**
+- `TIKTOK_REDIRECT_URI`: exact HTTPS redirect URI registered under the TikTok app's Android Login Kit settings.
+- `TIKTOK_BACKEND_URL`: base HTTPS URL of the deployed Cloudflare Worker, without a trailing slash.
 
-Configure GitHub repository settings:
+If any of these are missing, the app still builds, but the TikTok connect button explains that the integration is not configured and does not pretend the account is connected.
 
-1. Add Actions secret `TIKTOK_CLIENT_KEY` using the Client Key from TikTok Developer Portal.
-2. Add Actions variable `TIKTOK_REDIRECT_URI` using the exact HTTPS redirect URI registered for Android Login Kit.
-3. Run the Android workflow again.
+## TikTok Developer Portal
 
-For local builds, use Gradle properties `tiktokClientKey` and `tiktokRedirectUri`. Do not put credentials in tracked files. Client Key is an app identifier, not a Client Secret. Never add `client_secret`, access tokens, or refresh tokens to the Android app or build output.
+1. Open the registered TikTok app and add the Login Kit product.
+2. Configure Android and register the exact HTTPS redirect URI used by the build.
+3. Confirm the package name is `com.multilivestudio.app`.
+4. Register the MD5 app signature and SHA-256 signing certificate fingerprint for the actual release signing certificate. If Play App Signing is enabled, use the Play App Signing certificate, not the upload key.
+5. Confirm the `user.info.basic` scope is enabled.
 
-Gradle validates that a configured redirect URI is HTTPS and has no user information or fragment. If either value is absent, the app builds with Login Kit marked unconfigured.
+The redirect URI must match exactly in TikTok Developer Portal, GitHub Actions variable, Android manifest app-link filter, and Cloudflare Worker secret.
 
-## Still required before enabling live login
+## Cloudflare Worker deployment
 
-1. Add Login Kit product to the TikTok app in Developer Portal.
-2. Confirm and register the exact HTTPS redirect URI.
-3. Register release signing MD5 (32 hexadecimal characters without colons) and SHA-256 for the actual distributed signing certificate. If Google Play App Signing is enabled, use the Play App Signing certificate fingerprints.
-4. Provide a trusted HTTPS backend endpoint for exchanging authorization code and PKCE verifier for tokens.
+From `backend/cloudflare`:
 
-## Required Android authorization flow
+1. Install dependencies with `npm install`.
+2. Confirm the D1 database binding in `wrangler.toml` points to the intended database.
+3. Apply schema: `npx wrangler d1 migrations apply multi-live-studio-db --remote`.
+4. Set Worker secrets:
+   - `npx wrangler secret put TIKTOK_CLIENT_KEY`
+   - `npx wrangler secret put TIKTOK_CLIENT_SECRET`
+   - `npx wrangler secret put TIKTOK_REDIRECT_URI`
+   - `npx wrangler secret put TOKEN_ENCRYPTION_KEY`
+5. Generate a 32-byte AES key encoded as Base64 with `openssl rand -base64 32`; use the output only for `TOKEN_ENCRYPTION_KEY`.
+6. Deploy with `npm run deploy`.
+7. Copy the deployed Worker HTTPS URL into the GitHub Actions variable `TIKTOK_BACKEND_URL`.
 
-1. Create `AuthApi(activity)`.
-2. Generate a fresh PKCE verifier with `PKCEUtils.generateCodeVerifier()` for each authorization attempt.
-3. Create `AuthRequest(clientKey, scope, redirectUri, codeVerifier)`, starting with approved `user.info.basic`.
-4. Call `authorize()` using `AuthMethod.TikTokApp` or `AuthMethod.ChromeTab`.
-5. Receive the callback in an activity matching the registered HTTPS redirect URI and parse it with `getAuthResponseFromIntent()`.
-6. Validate returned state and handle errors.
-7. Send authorization code and PKCE verifier to the trusted backend over HTTPS. Exchange and store tokens server-side only.
-8. Mark the account connected only after backend confirmation.
+Never add the TikTok Client Secret, encryption key, authorization codes, access tokens, refresh tokens, or stream keys to Git, GitHub Actions variables, the APK, or chat messages. The Client Secret and encryption key belong only in Cloudflare Worker secrets.
 
-No callback activity or hard-coded redirect filter is added until the exact registered URI is known, avoiding a callback that cannot match TikTok Developer Portal settings.
+## Android App Links
 
-## Official references
+The callback is registered as an HTTPS Android App Link using the host and path parsed from `TIKTOK_REDIRECT_URI`. The callback domain must publish a valid `/.well-known/assetlinks.json` for package `com.multilivestudio.app` and the release signing SHA-256 fingerprint. Use the exact fingerprint of the APK that users install.
 
-- https://developers.tiktok.com/docs/en/login-kit-android-quickstart-v2
-- https://developers.tiktok.com/docs/en/mobile-sdk-android-quickstart
-- https://developers.tiktok.com/docs/en/login-kit-manage-user-access-tokens
-- https://github.com/tiktok/tiktok-opensdk-android
+## Backend endpoint
+
+`POST /api/v1/oauth/tiktok/exchange`
+
+JSON body:
+- `code`
+- `code_verifier`
+- `redirect_uri`
+
+The Worker verifies the redirect URI against its server-side configuration, exchanges the one-time authorization code with TikTok, encrypts both tokens, and writes them to D1. It returns only connection metadata (open_id, granted scopes and expiry timestamps). Tokens are never returned to Android.
+
+## Not yet enabled / acceptance gates
+
+- Token refresh rotation and revocation/disconnect UI are not implemented in this first connection milestone.
+- A user-facing account status endpoint and authenticated multi-device account model are not implemented.
+- YouTube and Meta/Facebook OAuth are separate integrations.
+- TikTok Login Kit does not grant LIVE creation rights. Automatic TikTok LIVE destination creation remains disabled unless TikTok explicitly approves the required product/API access.
+- A real login must be tested on a physical Android device with the exact registered redirect URI, signing certificate, deployed Worker and D1 database.
